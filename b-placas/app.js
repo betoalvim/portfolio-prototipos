@@ -1,0 +1,1202 @@
+/* Protótipo B · a parede de placas. Sem build; única dependência: Lenis (rolagem suave da roda do mouse).
+   Fluxo: parede (a página rola de verdade) → o nome pintado se desfaz → a onda espia as placas com conteúdo
+          → mergulho (a placa cresce até tomar a tela) → galeria em arco (WebGL) → página da peça.
+   Entra-se num tópico por clique/toque numa placa aberta, pelo menu, ou rolando até o fim da parede. */
+(() => {
+'use strict';
+const Q = new URLSearchParams(location.search);
+
+// ---------- parâmetros: ajuste aqui (ou ao vivo em window.__proto.M; os de montagem pedem __proto.monta())
+const M = {
+  // física do giro pelo mouse: a placa ganha impulso conforme a velocidade do ponteiro ao cruzá-la, perde força por atrito e assenta
+  // numa face. Só com mouse; no toque e com movimento reduzido fica desligada. «Mais solto»: baixe atrito. «Mais pesado»: baixe ganho.
+  fisica: {
+    ganho: .8,               // graus/s de giro para cada px/s do ponteiro. Com .8, passar a menos de ~480 px/s dá a meia-volta lenta
+    atrito: 1.3,             // 1/s: quanto o giro perde de força. Menor = gira por mais tempo e dá mais voltas
+    teto: 1800,              // graus/s: velocidade máxima do giro (5 voltas por segundo; acima disso vira estroboscópio)
+    voltas: 4,               // máximo de voltas que uma passada só consegue dar, por mais rápida que seja
+    mola: 40,                // 1/s²: força com que a placa assenta na face, no fim. Maior = assenta mais depressa e mais seca
+    conteudo: .5,            // placa de tópico e de cliente gira com esta fração do impulso (o nome precisa aparecer logo). 0 = vira como antes, sem física
+    nome: true,              // as placas do nome também giram, e voltam a formar o nome. false = ficam quietas
+  },
+  semente: 7,                // muda o sorteio da parede inteira (tons, sinais, posições)
+  colunas: { celular: 6, passo: 90, max: 22 },   // colunas no celular; no desktop ≈ largura da janela / passo
+  junta: [3, 4],             // px de rejunte entre placas (celular, desktop)
+  zona: [9, 6],              // linhas de parede por tópico (celular, desktop): é o que distribui os tópicos na vertical
+  mural: { cel: [6, 4], desk: [10, 3] },         // colunas × linhas do nome pintado na abertura
+  nome: { passo: [120, 80], aro: .03, desvio: 1.2, palavra: .84 },   // abertura: ms por coluna para as placas do nome virarem (celular, desktop); recuo da tinta até a borda da placa (fração do lado); px fora de registro; altura de «portfólio» em fração do lado da placa
+  desmonta: .5,              // alturas de tela de rolagem até o nome pintado se desfazer
+  glifos: Q.has('glifos') ? +Q.get('glifos') : .2,   // fração das placas de enfeite com glifo de fonte (Linear A). 0 = só sinais desenhados
+  demao: .28,                // fração das placas de enfeite com uma segunda demão de tinta
+  giro: { ms: 560, persp: 620 },                 // duração da virada completa de uma placa; perspectiva em px
+  espia: 1050,               // ms que a placa com conteúdo fica mostrando o nome quando a onda passa
+  onda: {
+    linha: .74,              // altura da tela (0 a 1) em que a onda passa durante a rolagem
+    atrasoCol: 38,           // ms de atraso por coluna: é o que faz a onda correr de lado
+    enfeite: [.3, .16],      // chance de uma placa de enfeite girar quando a onda passa por ela (celular, desktop: lá há mais colunas)
+    max: [26, 64],           // giros simultâneos (celular, desktop) acima dos quais o enfeite deixa de girar
+    chegada: 46,             // ms por placa de distância na onda que varre a primeira tela ao carregar
+  },
+  balanco: { raio: 2.7, graus: 13, suave: 9, sobe: 1.07 },   // desktop: placas perto do ponteiro inclinam (raio em placas); a que está sob ele cresce
+  abre: { cliente: [1.6, 1.28], topico: [1.05, 1.04], fecha: 3600 },   // escala da placa aberta (celular, desktop); ms até fechar sozinha no toque
+  rolo: 1.15,                // alturas de tela de rolagem, depois do fim da parede, que fazem o mergulho no último tópico. 0 desliga
+  mergulho: { ms: 1050, volta: 760, curva: 1.7 },   // ms para entrar e para sair; curva > 1 começa devagar e acelera
+  gal: {
+    atrito: 2.6,             // 1/s: freio do arremesso
+    mola: 40, amort: 12.5,   // encaixe no painel mais próximo
+    vSolta: 1.6,             // painéis/s abaixo dos quais a mola assume
+    vBojo: 2.4,              // painéis/s que dão ~63% do inchaço (o efeito de lupa)
+    bojoA: .34, bojoB: .2,   // quanto o painel do meio cresce / quanto o resto afunda
+    sobe: 12, desce: 3.2,    // 1/s: inchar rápido, desinchar devagar
+    split: .03, vSplit: 5,   // separação RGB máxima (em largura da placa) e velocidade que a satura
+    roda: .016,              // ganho da roda do mouse
+    passo: [8, 7],           // graus do arco entre painéis (celular, desktop)
+    entra: .9, sai: .32,     // s
+    texturas: 16,            // quantas imagens ficam na placa de vídeo ao mesmo tempo
+  },
+};
+
+// ---------- utilidades
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const io3 = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const out3 = t => 1 - Math.pow(1 - t, 3);
+const pad = n => String(n).padStart(2, '0');
+const RAD = Math.PI / 180;
+// cor: [r, g, b] de 0 a 255. contraste() é o do WCAG; mescla(a, b, k) é a sobre b com opacidade k
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
+const contraste = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const mescla = (a, b, k) => a.map((v, i) => v * k + b[i] * (1 - k));
+const serve = (tinta, fundo, op) => contraste(mescla(tinta, fundo, op), fundo) >= LIM;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TOQUE = matchMedia('(hover: none), (pointer: coarse)').matches;
+const FIS = !RM && matchMedia('(hover: hover) and (pointer: fine)').matches;   // a física do giro só existe com mouse de verdade
+
+// ---------- conteúdo. As peças vêm de dados.js (gerado por gera_img.py a partir da seleção do Beto).
+// cor = campo da placa; tinta = símbolo e texto sobre ela (contraste medido em verificar.py); luz = a palavra-fantasma da galeria
+const TOPICOS = [
+  { id: 'editorial', nome: 'Editorial', cor: '#a21d03', tinta: '#ffefc4', luz: '#a21d03' },
+  { id: 'redes', nome: 'Redes sociais', cor: '#ff781f', tinta: '#001123', luz: '#ff781f' },
+  { id: 'esportivo', nome: 'Marketing esportivo', cor: '#27cfce', tinta: '#001123', luz: '#27cfce' },
+  { id: 'identidade', nome: 'Identidade visual', cor: '#b8fe15', tinta: '#001123', luz: '#b8fe15' },   // lima: o creme ficou só para as placas do nome
+  { id: 'clientes', nome: 'Clientes atendidos', cor: '#ffd23a', tinta: '#001123', luz: '#ffd23a' },     // quem tem até 3 peças: fica junto aqui, por cliente
+  { id: 'logos', nome: 'Logos', cor: '#e8f5ff', tinta: '#052c56', luz: '#e8f5ff' },
+  { id: 'apps', nome: 'Apps e digital', cor: '#1260b4', tinta: '#ffefc4', luz: '#4f9be8' },   // cobalto: o azul-marinho da paleta (#052c56) sumia entre as placas escuras
+];
+// sinal de cada cliente (chave "tópico/cliente" vence "cliente") e o que o Beto fez (chave "cliente/projeto" vence "cliente")
+const SINAL = {
+  'Artplan': 'livreto', 'editorial/Senado Federal': 'jornal', 'redes/Senado Federal': 'balaoestrela', 'Eletrobras': 'torre', 'FNP': 'cidade',
+  'Agnello Pacheco': 'pilha', 'AGECEF': 'cerquilha', 'Duoo Forneria': 'garfo', 'Dudu Ricci': 'camiseta', '+Qpalavras': 'flamula',
+  'FC Arquitetura': 'planta', 'Bruno e Leandro': 'disco', 'Pedro, Paulo e Matheus': 'notas', 'MEB': 'podio', 'Carrasco Games': 'halter',
+  'AlvSports': 'raquete', 'Iate Clube de Brasília': 'medalha', 'Notecar': 'velocimetro', 'MediQia': 'capsula',
+};
+const FIZ = {
+  'Artplan/CCBB': 'Diagramação dos livretos mensais de programação do CCBB (Rio, São Paulo e Brasília). Trabalho da ONIS para a Artplan.',
+  'Artplan/Porto de Galinhas': 'Adaptação dos anúncios de turismo para cada país e idioma. Trabalho da ONIS para a Artplan.',
+  'Senado Federal/Jornal do Senado': 'Diagramação do Jornal do Senado.',
+  'Senado Federal/Jovem Senador': 'Posts de Instagram e peças do programa Jovem Senador.',
+  'Eletrobras': 'Diagramação do Relatório Anual e do livro de 40 anos da Eletronorte, mais banners. Cliente da ONIS.',
+  'FNP': 'Revista, livro e boletins informativos da Frente Nacional de Prefeitos.',
+  'Agnello Pacheco': 'Diagramação de publicações para a agência Agnello Pacheco.',
+  'AGECEF': 'Peças digitais e impressas. Cliente da ONIS.',
+  'Duoo Forneria': 'Logo, mídias sociais, cardápio, panfleto, site e peças gráficas. Cliente da ONIS.',
+  'FC Arquitetura': 'Esboços de página do site. Cliente da ONIS.',
+  'Carrasco Games': 'Projeto de patrocínio do Carrasco Games, evento de crossfit criado pela ONIS.',
+  'Notecar': 'Projeto autoral: ideia, UX, UI, design e testes.',
+};
+const PECAS = window.PECAS || [];
+for (const t of TOPICOS) {
+  t.pecas = PECAS.filter(p => p.top === t.id);
+  t.clientes = [];
+  t.pecas.forEach((p, i) => {
+    let c = t.clientes.find(c => c.nome === p.cli);
+    if (!c) t.clientes.push(c = { nome: p.cli, i0: i, n: 0 });
+    c.n++;
+  });
+}
+const ULT = TOPICOS.reduce((u, t, i) => (t.pecas.length ? i : u), 0);   // o tópico em que a rolagem mergulha no fim da parede
+
+// a parede pintada: [fundo, peso no sorteio]. Tons sujos de obra, derivados da paleta do Beto.
+// REGRA (Beto, 04/12/2026): cor de placa de acesso (TOPICOS[].cor) não entra aqui nem em TINTAS. Cor viva e cheia = entrada; o resto é parede.
+// verificar.py mede a distância de cada tinta da parede até cada cor de acesso.
+const PAREDE = [
+  ['#001123', 13], ['#0d1014', 6], ['#052c56', 9], ['#0e4270', 5], ['#750600', 8],     // escuros: noite, asfalto, azul, petróleo, vinho
+  ['#e59a3a', 8], ['#1c8f96', 8], ['#7a8f2a', 6], ['#4f7ea8', 6],                      // cor: ocre, turquesa, musgo, azul-aço
+  ['#ffefc4', 9], ['#e6d3a1', 6], ['#b9d0df', 6], ['#9b9a93', 4],                      // claros: creme, areia, gelo sujo, concreto
+];
+// tintas do traço: [cor, peso]. Em cada placa só concorrem as que dão contraste sobre o fundo dela (ver serve())
+const TINTAS = [['#ffefc4', 30], ['#001123', 30], ['#ffffff', 6], ['#b9d0df', 5], ['#052c56', 8], ['#750600', 6], ['#e59a3a', 10], ['#1c8f96', 6], ['#a9bf4a', 5]];
+const LIM = 3.4;   // contraste mínimo do traço, já com a transparência dele, sobre a placa. A exigência é 3:1; a folga cobre o brilho e a sombra da placa
+const CREMES = ['#ffefc4', '#fbe9ba', '#f7e6b8'];
+// glifos de enfeite: sinais do Linear A (escrita extinta, não decifrada), escolhidos por combinarem com o traço. Sem cruz nem figura.
+const GLIFOS = [0x10603, 0x1060B, 0x1060C, 0x10610, 0x10612, 0x10618, 0x10619, 0x1061C, 0x10621, 0x10622, 0x10625, 0x10626, 0x10628, 0x1062A, 0x1062E,
+  0x10635, 0x10638, 0x1063A, 0x1063D, 0x10641, 0x10648, 0x1064B, 0x1064F, 0x10654, 0x10659, 0x1065E, 0x10661, 0x10666, 0x10669, 0x1066D, 0x10673,
+  0x10677, 0x1067B, 0x10682, 0x10684, 0x10688, 0x1068E, 0x1069F, 0x106A2, 0x106A6, 0x106A8];
+
+// ---------- elementos e estado (window.__proto serve ao ajuste ao vivo e ao teste)
+const el = {
+  html: document.documentElement, body: document.body, cabeca: $('#cabeca'), trilha: $('#trilha'), menu: $('#menu'), menuBtn: $('#menu-btn'), menuLista: $('#menu-lista'),
+  percurso: $('#percurso'), parede: $('#parede'), placas: $('#placas'), rolo: $('#rolo'), dicaA: $('#dica-a'), dicaB: $('#dica-b'),
+  portal: $('#portal'), pSinal: $('#portal .p-sinal'), banho: $('#banho'),
+};
+const S = { M, CATS: TOPICOS, nivel: 'parede', y: 0, yFim: 0, mergulho: 0, desmonte: 0, giros: 0, espiadas: 0, placas: null, galeria: null, peca: null, reduzido: RM, toque: TOQUE };
+window.__proto = S;
+const G = {};                       // geometria, refeita em monta()
+let nivel = 'parede', lenis = null;
+let placas = [], grade = [], fila = [], murais = [], mapa = new Map();
+let rolado = true, ultimoScroll = 0, programatico = false, tocando = false, semPush = false, paraCasa = false;
+let zS = 0, ondaI = 0, ondaR = 0, girando = 0;
+let rnd = Sinais.rng(M.semente);
+let fontes = false, abriu = false, nomeUrl = '';   // fontes carregadas; a abertura já foi disparada; a pintura do nome (blob)
+const ativos = new Set();           // placas inclinadas pelo ponteiro, a animar
+const rodando = new Set();          // placas girando pela física (ver fisica())
+const ponteiro = { on: false, x: 0, y: 0, novo: false, sob: null, am: null, v: 0, em: null };   // am: última amostra (física); v: px/s; em: placa em que está
+const Z = { t: 0, alvo: 0, cat: -1, i0: 0, origem: null, s0: .1, x0: 0, y0: 0, sujo: false };   // o mergulho
+
+const sinalDe = (top, cli) => SINAL[top + '/' + cli] || SINAL[cli] || 'alvo';
+const selo = (t, k) => `<span class="selo" style="--cor:${t.cor};--tinta:${t.tinta}" aria-hidden="true">${Sinais.svg(t.id, 11 + k, { j: 1 })}</span>`;
+
+// ---------- montagem da parede
+function sorteia(lista, vale) {   // sorteio com peso entre os itens [valor, peso] que passam em vale()
+  const ok = lista.filter(vale);
+  let x = rnd() * ok.reduce((s, e) => s + e[1], 0);
+  for (const e of ok) if ((x -= e[1]) <= 0) return e[0];
+  return ok.length ? ok[ok.length - 1][0] : null;
+}
+
+function monta() {
+  rnd = Sinais.rng(M.semente);
+  const vw = el.html.clientWidth, vh = innerHeight, cel = vw < 700;
+  const g = M.junta[cel ? 0 : 1];
+  const cols = cel ? (vw < 350 ? 5 : M.colunas.celular) : clamp(Math.round(vw / M.colunas.passo), 8, M.colunas.max);
+  const u = Math.floor((vw - g * (cols + 1)) / cols), passo = u + g;
+  const [mw0, mh] = cel ? M.mural.cel : M.mural.desk, mw = Math.min(mw0, cols - (cel ? 0 : 2)), mc0 = cel ? 0 : 1, mr0 = 1;
+  const Zr = M.zona[cel ? 0 : 1], z0 = mr0 + mh + 1, R = z0 + TOPICOS.length * Zr + 2;
+  Object.assign(G, { vw, vh, cel, g, cols, u, passo, R, mw, mh, x0: (vw - (cols * u + (cols - 1) * g)) / 2, y0: g, pd: Math.ceil(Math.max(vw, vh) * 1.02) });
+
+  const oc = Array.from({ length: R }, () => Array(cols).fill(null)), specs = [];
+  const poe = s => { for (let a = 0; a < (s.h || s.w); a++) for (let b = 0; b < s.w; b++) oc[s.r + a][s.c + b] = s; specs.push(s); };   // h = linhas; sem h a placa é quadrada
+  for (let r = 0; r < mh; r++) for (let c = 0; c < mw; c++) poe({ tipo: 'mur', c: mc0 + c, r: mr0 + r, w: 1, mc: c, mr: r });
+  TOPICOS.forEach((t, k) => {
+    const zr = z0 + k * Zr;
+    const tc = cel ? (k % 2 ? cols - 3 : 1) : clamp(Math.round(cols * (k % 2 ? .6 : .2)) + Math.floor(rnd() * 3) - 1, 1, cols - 3);
+    const tr = zr + (cel ? 2 : 1) + (k === TOPICOS.length - 1 ? 0 : Math.floor(rnd() * 2));
+    poe({ tipo: 'top', c: tc, r: tr, w: 2, h: 3, t, k });   // placa de tópico: 2 colunas × 3 linhas, em pé, para se destacar (Beto, 04/12/2026)
+    // clientes: células livres em volta da placa do tópico, sem encostar uma na outra
+    const cand = [], postos = [];
+    for (let r = Math.max(zr, tr - 3); r <= Math.min(zr + Zr - 1, tr + 5); r++)
+      for (let c = Math.max(0, tc - 3); c <= Math.min(cols - 1, tc + 4); c++) if (!oc[r][c]) cand.push([r, c, rnd()]);
+    cand.sort((a, b) => a[2] - b[2]);
+    for (const cl of t.clientes) {
+      if (!cand.length) break;
+      const i = cand.findIndex(([r, c]) => !postos.some(([pr, pc]) => Math.abs(pr - r) <= 1 && Math.abs(pc - c) <= 1));
+      const [r, c] = cand.splice(Math.max(i, 0), 1)[0];
+      postos.push([r, c]); poe({ tipo: 'cli', c, r, w: 1, t, k, cl });
+    }
+  });
+  for (let r = 0; r < R; r++) for (let c = 0; c < cols; c++) if (!oc[r][c]) poe({ tipo: 'enf', c, r, w: 1 });
+  specs.sort((a, b) => a.r - b.r || a.c - b.c);
+
+  // faixas de 2 linhas; a que recebe uma placa de tópico (3 linhas) tem 3, ou 4 se a placa começar na segunda: ver .faixa em estilo.css
+  const faixaDe = [];
+  for (let r = 0; r < R;) { const n = Math.min(R - r, specs.some(s => s.tipo === 'top' && s.r === r + 1) ? 4 : specs.some(s => s.tipo === 'top' && s.r === r) ? 3 : 2); for (let k = 0; k < n; k++) faixaDe[r + k] = r; r += n; }
+  let html = '', ult = '', ultSinal = '', faixa = -1;
+  const enfeite = () => { let n; do n = Sinais.ENFEITE[Math.floor(rnd() * Sinais.ENFEITE.length)]; while (n === ultSinal); return ultSinal = n; };
+  const rota = () => (rnd() < .15 ? 90 * (1 + Math.floor(rnd() * 3)) : 0) + (rnd() - .5) * 14;
+  const jeito = (op, sz0, sz1, sw0, sw1) => `--sz:${(sz0 + rnd() * (sz1 - sz0)).toFixed(0)}%;--sw:${(sw0 + rnd() * (sw1 - sw0)).toFixed(1)};--op:${op.toFixed(2)};`;
+  // a tinta de uma placa de parede: fundo sorteado (nunca o da vizinha da esquerda) e saído de um balde um pouco diferente a cada vez;
+  // traço sorteado só entre as tintas que dão contraste sobre ele. Se nenhuma der com a transparência sorteada, vai creme ou noite, cheio.
+  const pinta = () => {
+    const base = ult = sorteia(PAREDE, e => e[0] !== ult), k = .93 + rnd() * .14, f = rgb(base).map(v => Math.min(255, v * k));
+    let op = .76 + rnd() * .2, t = sorteia(TINTAS, e => serve(rgb(e[0]), f, op));
+    if (!t) { op = 1; t = lum(f) > .18 ? '#001123' : '#ffefc4'; }
+    return { base, c: hex(f), t, op };
+  };
+  // moldura riscada à mão: só as placas com conteúdo têm. É o que as separa do enfeite agora que a parede inteira tem cor
+  const moldura = (nome, semente, o) => Sinais.svg(nome, semente, o).replace('<svg', '<svg class="mold"');
+  const entra = !RM && !abriu, aro = Math.max(1.5, Math.round(u * M.nome.aro * 2) / 2);
+  specs.forEach((s, i) => {
+    if (faixaDe[s.r] !== faixa) { html += (faixa < 0 ? '' : '</div>') + '<div class="faixa">'; faixa = faixaDe[s.r]; }
+    const pos = `grid-column:${s.c + 1}/span ${s.w};grid-row:${s.r - faixa + 1}/span ${s.h || s.w};`, borda = rnd() < .3 ? ' b2' : rnd() < .3 ? ' b3' : '';
+    if (s.tipo === 'enf') {
+      const { base, c, t, op } = pinta();
+      let cls = 'pl enf' + borda, st = `--c:${c};--t:${t};` + jeito(op, 58, 80, 2.5, 4.5);
+      if (rnd() < M.demao) {   // segunda demão: outra cor da parede por cima de parte da placa, desde que o traço continue legível sobre ela
+        const p = sorteia(PAREDE, e => e[0] !== base && serve(rgb(t), rgb(e[0]), op));
+        if (p) { cls += ' m' + (1 + Math.floor(rnd() * 4)); st += `--p:${p};`; }
+      }
+      const sinal = rnd() < M.glifos
+        ? `<svg viewBox="0 0 100 100" class="gl" aria-hidden="true" focusable="false"><text x="50" y="52" text-anchor="middle" dominant-baseline="central" transform="rotate(${rota().toFixed(0)} 50 50)" filter="url(#mao${1 + (i & 1)})">&#x${GLIFOS[Math.floor(rnd() * GLIFOS.length)].toString(16)};</text></svg>`
+        : Sinais.svg(enfeite(), i * 13 + M.semente, { duplo: rnd() < .25, rot: rota() });
+      html += `<div class="${cls}" style="${pos}${st}"><span class="cara"><span class="f">${sinal}</span></span></div>`;
+    } else if (s.tipo === 'mur') {
+      // placa do nome: a frente (.f) é só um fundo, a fatia da pintura que cabe a ela (--bx/--by); o verso é uma face comum de parede
+      const v = pinta(), d = () => (rnd() - .5) * 2 * M.nome.desvio;
+      html += `<div class="pl mur${borda}${entra ? ' virada' : ''}" aria-hidden="true" style="${pos}--c:${CREMES[(s.mc * 2 + s.mr * 3) % 3]};--c2:${v.c};--t2:${v.t};` +
+        `--bx:${(-s.mc * passo - aro + d()).toFixed(1)}px;--by:${(-s.mr * passo - aro + d()).toFixed(1)}px;${jeito(v.op, 60, 76, 2.6, 4.2)}">` +
+        `<span class="cara"><span class="f"></span><span class="v">${Sinais.svg(enfeite(), i * 13 + M.semente, { rot: rota() })}</span></span></div>`;
+    } else if (s.tipo === 'cli') {
+      const nome = s.cl.nome, longa = Math.max(...nome.split(/[\s,]+/).map(w => w.length)), fs = Math.min(u * .19, u * .8 / (longa * .62));
+      const origem = s.c === 0 ? 'transform-origin:0 50%;' : s.c === cols - 1 ? 'transform-origin:100% 50%;' : '';
+      html += `<button type="button" class="pl con cli${borda}" style="${pos}${origem}--cor:${s.t.cor};--tinta:${s.t.tinta};--fs:${fs.toFixed(1)}px" ` +
+        `aria-label="${nome}, em ${s.t.nome}: ${s.cl.n} ${s.cl.n > 1 ? 'peças' : 'peça'}. Entrar."><span class="cara"><span class="f">${Sinais.svg(sinalDe(s.t.id, nome), i * 13 + 5, { rot: (rnd() - .5) * 8 })}</span><span class="v">${nome}</span>` +
+        `${moldura('moldura', i * 7 + 3, { j: .9 })}</span></button>`;
+    } else {
+      const n = s.t.pecas.length;
+      html += `<button type="button" class="pl con top" style="${pos}--cor:${s.t.cor};--tinta:${s.t.tinta}" ${n ? '' : 'aria-disabled="true" '}` +
+        `aria-label="${s.t.nome}: ${n ? `tópico com ${n} peças. Entrar.` : 'em breve.'}"><span class="cara"><span class="f">${Sinais.svg(s.t.id, 11 + s.k, { j: 1.2 })}</span>` +
+        `<span class="v"><b>${s.t.nome}</b><small>${n ? n + ' peças' : 'em breve'}</small></span>${moldura('moldurao', 31 + s.k, { j: 1.2, duplo: true, h: 100 * (s.h * passo - g) / (s.w * passo - g) })}</span></button>`;
+    }
+  });
+  const ps = el.placas.style;
+  ps.setProperty('--cols', cols); ps.setProperty('--u', u + 'px'); ps.setProperty('--g', g + 'px');
+  ps.setProperty('--mw', mw * passo - g + 'px'); ps.setProperty('--mh', mh * passo - g + 'px'); ps.setProperty('--aro', aro + 'px');
+  el.parede.style.setProperty('--g', g + 'px');
+  el.placas.classList.toggle('rm', RM);
+  el.placas.innerHTML = html + '</div>';
+
+  placas = []; fila = []; murais = []; mapa = new Map(); ativos.clear(); rodando.clear(); ponteiro.em = null; girando = 0;
+  grade = Array.from({ length: R }, () => Array(cols).fill(null));
+  const filhos = el.placas.querySelectorAll('.pl'), i0 = cel ? 0 : 1;
+  specs.forEach((s, i) => {
+    const e = filhos[i];
+    const p = Object.assign(s, {
+      el: e, cara: e.firstElementChild, virada: false, quer: false, anim: false, espiou: false, ult: 0, eixo: rnd() < .5 ? 'X' : 'Y', sent: rnd() < .5 ? 1 : -1,
+      cx: G.x0 + s.c * passo + (s.w * passo - g) / 2, cy: G.y0 + s.r * passo + ((s.h || s.w) * passo - g) / 2, rx: 0, ry: 0, s: 1,
+      esc: s.tipo === 'cli' ? M.abre.cliente[i0] : M.abre.topico[i0],
+    });
+    if (s.tipo === 'mur') { p.limiar = .1 + .68 * (s.mc + s.mr * 1.4) / (mw + mh * 1.4) + rnd() * .14; p.virada = p.alvo = entra; p.montada = !entra; p.ordem = s.mc + s.mr * .6 + rnd() * .5; murais.push(p); }
+    if (s.tipo === 'top' || s.tipo === 'cli') fila.push(p);
+    for (let a = 0; a < (s.h || s.w); a++) for (let b = 0; b < s.w; b++) grade[s.r + a][s.c + b] = p;
+    placas.push(p); mapa.set(e, p);
+  });
+  fila.sort((a, b) => a.cy - b.cy);
+  S.placas = { total: placas.length, conteudo: fila.length, mural: murais.length, enfeite: placas.length - fila.length - murais.length, colunas: cols, linhas: R, lado: u };
+
+  // o fim da parede: ela gruda no pé da tela enquanto #rolo passa, e esse trecho é o mergulho
+  el.rolo.style.height = RM || !M.rolo ? '0' : Math.round(vh * M.rolo) + 'px';
+  const H = el.parede.offsetHeight;
+  el.parede.style.setProperty('--ph', H + 'px');
+  el.portal.style.setProperty('--pd', G.pd + 'px');
+  G.lvh = $('#lvh').offsetHeight || vh;
+  G.yFim = S.yFim = Math.max(0, H - G.lvh);
+  G.fim = Math.max(1, el.html.scrollHeight - vh - G.yFim);
+  ondaI = 0; ondaR = Math.floor((scrollY + vh * M.onda.linha - G.y0) / passo);
+  rolado = true;
+  if (fontes) pintaNome();
+}
+
+// ---------- o nome pintado nas placas. É uma pintura só (canvas), e cada placa do nome mostra, como fundo da sua frente, a fatia que
+// cabe a ela: recuada da borda (--aro) e um nada fora de registro. Assim a fresta e a borda da placa interrompem a letra, em vez de
+// passarem por baixo dela. Só é pintado depois de as fontes chegarem, e de novo a cada monta() (a grade muda com a largura).
+function pintaNome() {
+  const W = G.mw * G.passo - G.g, H = G.mh * G.passo - G.g, k = Math.min(devicePixelRatio || 1, 3);
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d'), r = Sinais.rng(M.semente + 3);
+  cv.width = Math.round(W * k); cv.height = Math.round(H * k); cx.scale(k, k);
+  const linhas = G.cel ? ['Beto', 'Alvim'] : ['Beto Alvim'], bitter = c => `800 ${c}px Bitter, Georgia, serif`;
+  cx.font = bitter(100); cx.letterSpacing = '-2.5px';
+  const larg = Math.max(...linhas.map(l => cx.measureText(l).width)) / 100;
+  // o nome mora nas linhas de cima; a última linha de placas é de «portfólio»
+  const Hn = (G.mh - 1) * G.passo - G.g, fs = Math.min(W * .88 / larg, Hn * .86 / (linhas.length * .9));   // corpo: 88% da largura ou 86% da altura dessas linhas
+  cx.font = bitter(fs); cx.letterSpacing = (-.025 * fs).toFixed(2) + 'px'; cx.fillStyle = '#052c56';
+  const m = cx.measureText('Beto'), x0 = (W - larg * fs) / 2, y0 = (Hn - fs * linhas.length * .9) / 2;
+  linhas.forEach((l, i) => cx.fillText(l, x0, y0 + i * .9 * fs + (.9 * fs - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent));
+  // «portfólio»: cresce até quase encher a última linha de placas e fica centrada nela (a fresta entre as linhas cortava o topo da palavra).
+  // Alinhada à direita com o nome, inclinada 4°. M.nome.palavra = fração do lado da placa que a palavra ocupa em altura, já inclinada.
+  const solitreo = c => `400 ${c}px Solitreo, "Segoe Script", cursive`;
+  cx.font = solitreo(100); cx.letterSpacing = '0px'; cx.fillStyle = '#a21d03';
+  let mp = cx.measureText('portfólio');
+  const fp = 100 * Math.min(G.u * M.nome.palavra / (mp.actualBoundingBoxAscent + mp.actualBoundingBoxDescent + mp.width * Math.sin(4 * RAD)), W * .9 / mp.width);
+  cx.font = solitreo(fp); mp = cx.measureText('portfólio');
+  S.palavra = { corpo: fp, alt: mp.actualBoundingBoxAscent + mp.actualBoundingBoxDescent, larg: mp.width, cy: (G.mh - 1) * G.passo + G.u / 2, dir: x0 + larg * fs - fs * .03 };
+  cx.save(); cx.translate(S.palavra.dir - mp.width / 2, S.palavra.cy); cx.rotate(-4 * RAD);
+  cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.fillText('portfólio', 0, (mp.actualBoundingBoxAscent - mp.actualBoundingBoxDescent) / 2); cx.restore();
+  // a mão: em cada placa a tinta sai um pouco mais carregada ou mais rala, e o pincel falha aqui e ali
+  cx.globalCompositeOperation = 'source-atop';
+  for (const p of murais) { cx.fillStyle = r() < .5 ? `rgba(255,239,196,${(r() * .16).toFixed(3)})` : `rgba(0,7,15,${(r() * .3).toFixed(3)})`; cx.fillRect(p.mc * G.passo - 1, p.mr * G.passo - 1, G.passo + 2, G.passo + 2); }
+  cx.globalCompositeOperation = 'destination-out';
+  for (let i = Math.round(W * H / 260); i-- > 0;) { const q = .4 + r() * 1.1; cx.globalAlpha = .25 + r() * .6; cx.beginPath(); cx.ellipse(r() * W, r() * H, q * (1 + r() * 2.5), q, r() * Math.PI, 0, 7); cx.fill(); }
+  cv.toBlob(b => {
+    if (!b) return;
+    const velha = nomeUrl;
+    el.placas.style.setProperty('--nome', `url(${nomeUrl = URL.createObjectURL(b)})`);
+    if (velha) URL.revokeObjectURL(velha);
+    S.nome = { larg: cv.width, alt: cv.height, escala: k, corpo: +fs.toFixed(1) };
+    if (!abriu) { abriu = true; chegada(); }   // a abertura só começa com o nome pronto para aparecer
+  });
+}
+
+// ---------- a virada. Sem preserve-3d nem backface (que criariam uma camada por face): a placa gira até ficar de perfil,
+// fica de perfil por um instante (é aí que a face troca, sem ninguém ver) e completa o giro. Uma animação só, no compositor.
+// virar: true mostra o verso, false a frente, null gira e para na mesma imagem (enfeite)
+const pend = [];   // [instante, placa]: trocas de face à espera do perfil
+const agenda = [];  // [instante, função, a, b]: giros marcados. Saem no laço, juntos, em vez de um temporizador por placa
+const depois = (ms, fn, a, b) => agenda.push([performance.now() + ms, fn, a, b]);
+function gira(p, virar) {
+  if (p.anim) return;
+  p.troca = () => {
+    p.troca = null;
+    if (virar == null) return;
+    p.virada = virar;
+    if (!RM || p.tipo === 'mur') p.el.classList.toggle('virada', virar);
+  };
+  if (RM) return p.troca();
+  const T = `perspective(${M.giro.persp}px) rotate${p.eixo}`, g = 90 * p.sent;
+  p.anim = true; girando++; p.el.classList.add('gira');
+  const a = p.cara.animate([
+    { transform: `${T}(0deg)`, easing: 'cubic-bezier(.55,0,.85,.45)' },
+    { transform: `${T}(${g}deg)`, offset: .44 },
+    { transform: `${T}(${-g}deg)`, offset: .44 },
+    { transform: `${T}(${-g}deg)`, offset: .5, easing: 'cubic-bezier(.15,.7,.25,1)' },
+    { transform: `${T}(0deg)` }], { duration: M.giro.ms });
+  pend.push([performance.now() + M.giro.ms * .46, p]);
+  a.onfinish = () => { p.troca?.(); p.anim = false; girando--; S.giros++; p.el.classList.remove('gira'); acerta(p); };
+}
+// placa com conteúdo: quer(p, true) abre (mostra o nome), quer(p, false) fecha. Se pedirem no meio do giro, ela acerta no fim.
+function quer(p, v) {
+  if (p.quer === v) return;
+  p.quer = v; p.el.classList.toggle('aberta', v);
+  if (!RM) {   // a placa aberta cresce. Animação do compositor: escrever a escala por quadro no JS repintava a placa a cada quadro e derrubava a rolagem para 30 fps
+    p.el.getAnimations().forEach(a => a.cancel());
+    p.el.animate([{ transform: `scale(${v ? 1 : p.esc})` }, { transform: `scale(${v ? p.esc : 1})` }], { duration: v ? 260 : 220, easing: 'cubic-bezier(.2,.8,.2,1)', fill: v ? 'forwards' : 'none' });
+  }
+  acerta(p);
+}
+function acerta(p) {
+  if (p.tipo === 'mur') { if (!p.anim && p.virada !== p.alvo) gira(p, p.alvo); return; }
+  if (p.tipo !== 'enf' && !p.anim && p.virada !== p.quer) gira(p, p.quer);
+}
+// a placa com foco de teclado não fecha por causa de outra: senão o mouse parado em cima de uma vizinha (a parede rolando por baixo dele)
+// fechava a placa focada, e o Enter passava a pedir dois toques
+function fechaTodas(menos) { for (const p of fila) if (p !== menos && p.quer && !p.espiando && !p.el.matches(':focus-visible')) quer(p, false); }
+function espia(p) {
+  if (p.espiou || nivel !== 'parede') return;
+  p.espiou = p.espiando = true; S.espiadas++;
+  quer(p, true);
+  setTimeout(() => { p.espiando = false; if (p !== ponteiro.sob && document.activeElement !== p.el) quer(p, false); }, M.espia + M.giro.ms);
+}
+
+// ---------- rolagem: o nome se desfaz, a onda passa, as dicas e o mergulho do fim
+function aoRolar(y) {
+  const vh = G.vh;
+  S.y = y;
+  el.body.classList.toggle('topo', y < vh * .3);
+  // o nome pintado se desfaz (e se refaz, se voltar ao topo)
+  const a = y / (vh * M.desmonta);
+  let viradas = 0;
+  for (const p of murais) {
+    const alvo = RM ? false : !p.montada || (p.alvo ? a > p.limiar - .06 : a > p.limiar);   // de pé só depois de a abertura passar por ela, e enquanto a rolagem não a desfaz
+    if (alvo !== p.alvo) { p.alvo = alvo; acerta(p); }
+    if (p.alvo) viradas++;
+  }
+  S.desmonte = murais.length ? viradas / murais.length : 0;
+  if (!RM) onda(y);
+  el.dicaA.style.opacity = (1 - seg(y, 0, vh * .12)).toFixed(3);
+  el.dicaB.style.opacity = M.rolo && !RM ? (seg(y, G.yFim - vh * .25, G.yFim - 4) * (1 - seg(zS, 0, .1))).toFixed(3) : '0';
+  // fim da parede: a rolagem vira mergulho no último tópico
+  const z = M.rolo && !RM && nivel === 'parede' && !Z.alvo ? clamp((y - G.yFim) / G.fim) : 0;
+  if (z !== zS) {
+    if (!zS && z && Z.t === 0) { Z.cat = ULT; Z.i0 = 0; Z.origem = origemDe(ULT); pintaPortal(ULT); medeOrigem(); }
+    zS = z; Z.sujo = true;
+  }
+}
+function onda(y) {
+  const lim = Math.min(y, G.yFim) + G.vh * M.onda.linha;
+  while (ondaI < fila.length && fila[ondaI].cy < lim) { const p = fila[ondaI++]; depois(p.c * M.onda.atrasoCol + 60, espia, p); }
+  const r = Math.floor((lim - G.y0) / G.passo);
+  if (r === ondaR) return;
+  const d = r > ondaR ? 1 : -1, max = M.onda.max[G.cel ? 0 : 1], chance = [].concat(M.onda.enfeite)[G.cel ? 0 : 1] ?? M.onda.enfeite;
+  if (Math.abs(r - ondaR) > 10) ondaR = r - d * 10;            // arremesso: só as últimas linhas
+  for (let k = ondaR + d; k !== r + d; k += d) {
+    const L = grade[k];
+    if (!L || girando > max) continue;
+    for (const p of L) if (p.tipo === 'enf' && !p.anim && rnd() < chance) depois(p.c * M.onda.atrasoCol + rnd() * 140, giraEnfeite, p, max);
+  }
+  ondaR = r;
+}
+function giraEnfeite(p, max) { if (girando <= max && nivel === 'parede') gira(p, null); }
+// ao carregar: uma onda varre a primeira tela a partir do canto, para mostrar o que a parede faz. As placas do nome entram viradas
+// (face comum de parede) e é essa onda que as vira, uma coluna depois da outra, montando o nome. Nada espera por ela: quem rolar
+// ou clicar no meio é atendido na hora, e a placa que a rolagem já desfez nem chega a virar (ver aoRolar).
+const montaNome = p => { p.montada = true; rolado = true; };
+function chegada() {
+  if (RM) return;
+  for (const p of murais) if (!p.montada) depois(420 + p.ordem * M.nome.passo[G.cel ? 0 : 1], montaNome, p);
+  const y = scrollY, lim = y + G.vh * M.onda.linha;
+  for (const p of placas) {
+    if (p.cy > lim || p.cy < y - G.passo) continue;
+    const atraso = 420 + (p.c + (p.cy - y) / G.passo) * M.onda.chegada;
+    if (p.tipo === 'enf') { if (rnd() < [].concat(M.onda.enfeite)[0] * .8) depois(atraso, giraEnfeite, p, 999); }
+    else if (p.tipo !== 'mur') depois(atraso + 200, espia, p);
+  }
+  while (ondaI < fila.length && fila[ondaI].cy < lim) ondaI++;
+}
+
+// ---------- poses: a inclinação das placas perto do ponteiro (só desktop; no toque este laço não faz nada)
+let balancando = false;
+function poses(dt, y, t) {
+  if (RM || (!ponteiro.on && !ativos.size)) return;
+  const B = M.balanco, yPar = Math.min(y, G.yFim);
+  // enquanto a parede rola, o balanço descansa (a onda é o espetáculo, e inclinar placas que passam sob o ponteiro custava caro); volta quando ela para
+  const on = ponteiro.on && t - ultimoScroll > 140;
+  if (on && !balancando) ponteiro.novo = true;
+  balancando = on;
+  let sob = null;
+  if (on) {
+    const wx = ponteiro.x, wy = ponteiro.y + yPar, c0 = Math.floor((wx - G.x0) / G.passo), r0 = Math.floor((wy - G.y0) / G.passo), n = Math.ceil(B.raio);
+    sob = grade[r0]?.[c0] || null;
+    if (ponteiro.novo) {
+      ponteiro.novo = false;
+      for (let r = r0 - n; r <= r0 + n; r++) for (let c = c0 - n; c <= c0 + n; c++) { const p = grade[r]?.[c]; if (p && !ativos.has(p)) { ativos.add(p); p.el.style.willChange = 'transform'; } }
+    }
+  }
+  ponteiro.sob = sob;
+  if (!ativos.size) return;
+  const k = 1 - Math.exp(-dt * B.suave);
+  for (const p of ativos) {
+    let ax = 0, ay = 0, as = 1;
+    if (on) {
+      const dx = (p.cx - ponteiro.x) / G.passo, dy = (p.cy - ponteiro.y - yPar) / G.passo, d = Math.hypot(dx, dy);
+      if (d < B.raio && !p.quer) { const f = Math.pow(1 - d / B.raio, 1.3) * B.graus / B.raio; ay = dx * f; ax = -dy * f; }
+      if (p === sob && !p.quer) as = B.sobe;
+    }
+    p.rx += (ax - p.rx) * k; p.ry += (ay - p.ry) * k; p.s += (as - p.s) * k;
+    if (Math.abs(p.rx) + Math.abs(p.ry) < .04 && Math.abs(p.s - 1) < .002 && !ax && !ay && as === 1) { p.rx = p.ry = 0; p.s = 1; p.el.style.transform = p.el.style.willChange = ''; ativos.delete(p); }
+    else p.el.style.transform = `perspective(700px) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) scale(${p.s.toFixed(3)})`;
+  }
+}
+
+// ---------- física do giro (só com mouse). O ponteiro dá impulso a cada placa que cruza: a velocidade dele vira velocidade de giro, e o
+// sentido e o eixo acompanham o movimento (de lado, gira no eixo vertical; de cima para baixo, no horizontal: como quem roda um globo).
+// Depois é só atrito, até a placa perder força; aí uma mola de amortecimento crítico a leva até a face, sem tranco.
+// O truque é o da virada: sem preserve-3d, a placa vai de 0 a 90° (perfil), salta para −90° e volta a 0, e é no perfil que a face troca.
+// O enfeite tem a mesma imagem dos dois lados. Tópico, cliente e nome alternam as faces e assentam na que a lógica pede (quer / alvo).
+const soltaDe = F => 60 * Math.sqrt(F.mola);   // graus/s abaixo dos quais a mola assume: é o pico natural dela numa meia-volta
+const faceQuer = p => (p.tipo === 'mur' ? p.alvo : p.quer);
+const faceEm = (p, ang) => p.virada !== !!((Math.round(ang / 180) - Math.round(p.ang / 180)) & 1);
+function assenta(p) {   // a face em que vai parar: a primeira à frente que dá para alcançar sem frear de golpe e, na placa de duas faces, a que a lógica quer
+  const d = Math.abs(p.w) > 30 ? Math.sign(p.w) : p.dir, L = Math.max(Math.abs(p.w) / Math.sqrt(M.fisica.mola), 20);
+  let a = Math.ceil((p.ang * d + L) / 180) * 180 * d;
+  if (p.tipo !== 'enf' && faceEm(p, a) !== faceQuer(p)) a += 180 * d;
+  p.alvoAng = a;
+}
+function impulso(p, v, eixo, sinal) {
+  const F = M.fisica, k = p.tipo === 'enf' ? 1 : p.tipo === 'mur' ? +F.nome : F.conteudo, solta = soltaDe(F);
+  if (!k || (p.anim && !p.fis)) return;                         // desligada para este tipo, ou no meio de uma virada da onda: deixa terminar
+  if (!p.fis) {
+    p.fis = p.anim = true; girando++; rodando.add(p); p.el.classList.add('gira');
+    p.fe = eixo; p.w = p.ang = 0; p.alvoAng = null;
+  }
+  const dw = v * F.ganho * k * (eixo === p.fe ? sinal : Math.sign(p.w) || sinal);   // cruzada no outro eixo: empurra no sentido em que já gira
+  const max = Math.min(F.teto, solta + (F.voltas * 360 - 180) * F.atrito) * k;
+  p.w = clamp(p.w + dw, -max, max); p.dir = Math.sign(p.w) || sinal;
+  if (Math.abs(p.w) >= solta) p.alvoAng = null;                 // passada forte: gira livre, só com o atrito
+  else assenta(p);                                              // passada fraca: a mola já leva à face seguinte (a meia-volta preguiçosa)
+}
+// a cada movimento do mouse: mede a velocidade e dá impulso às placas que o ponteiro cruzou desde a última amostra
+function cruza(e) {
+  const x = e.clientX, y = e.clientY, t = e.timeStamp, a = ponteiro.am, dentro = el.placas.contains(e.target);
+  if (a && a.x === x && a.y === y) return;                      // pointerover e pointermove do mesmo gesto: uma vez só
+  ponteiro.am = { x, y, t, dentro };
+  const yPar = Math.min(S.y, G.yFim), em = (px, py) => grade[Math.floor((py + yPar - G.y0) / G.passo)]?.[Math.floor((px - G.x0) / G.passo)] || null;
+  const dt = a ? t - a.t : 1e9;
+  if (!dentro || dt > 120 || t - ultimoScroll < 140 || Z.alvo) {   // fora da parede, ponteiro que estava parado, parede rolando (a onda é o espetáculo) ou mergulho: só anota onde está
+    ponteiro.v = 0; ponteiro.em = dentro ? em(x, y) : null;
+    return;
+  }
+  const dx = x - a.x, dy = y - a.y, dist = Math.hypot(dx, dy);
+  ponteiro.v += (dist / Math.max(dt, 1) * 1000 - ponteiro.v) * (1 - Math.exp(-dt / 40));   // px/s, alisada em ~40 ms (os eventos chegam em ritmo irregular)
+  const eixo = Math.abs(dx) >= Math.abs(dy) ? 'Y' : 'X', sinal = eixo === 'Y' ? Math.sign(dx) : -Math.sign(dy);
+  const n = a.dentro ? Math.max(1, Math.ceil(dist / (G.passo / 2))) : 1;   // o mouse rápido salta placas entre um evento e outro: percorre o trecho
+  for (let i = 1; i <= n; i++) {
+    const p = em(a.x + dx * i / n, a.y + dy * i / n);
+    if (p !== ponteiro.em) { ponteiro.em = p; if (p) impulso(p, ponteiro.v, eixo, sinal); }
+  }
+}
+// um passo da física, no laço único, só sobre as placas que giram. Parada a última, não faz nada.
+// ponytail: o transform é escrito por quadro aqui (a camada fica garantida por will-change em .pl.gira .cara, então não há repintura).
+// Teto: com dezenas de placas girando e processador fraco, pesa na linha principal. Upgrade: calcular a trajetória inteira no impulso
+// (ela tem forma fechada) e entregá-la ao compositor como keyframes de animate(), refazendo a cada novo impulso.
+function fisica(dt) {
+  if (!rodando.size) return;
+  const F = M.fisica, wn = Math.sqrt(F.mola), solta = soltaDe(F), atr = Math.exp(-F.atrito * dt), T = `perspective(${M.giro.persp}px) rotate`;
+  for (const p of rodando) {
+    const s0 = Math.round(p.ang / 180);
+    if (p.alvoAng == null) {                                    // livre: o atrito tira a força
+      p.w *= atr; p.ang += p.w * dt;
+      if (Math.abs(p.w) < solta) assenta(p);
+    } else {                                                    // a mola leva até a face
+      if (p.tipo !== 'enf' && faceEm(p, p.alvoAng) !== faceQuer(p)) assenta(p);   // mudaram de ideia no meio do giro (o mouse saiu, a onda passou): segue até a face certa
+      p.w += (F.mola * (p.alvoAng - p.ang) - 2 * wn * p.w) * dt; p.ang += p.w * dt;
+      if (Math.abs(p.alvoAng - p.ang) < .4 && Math.abs(p.w) < 8) {
+        p.ang = p.alvoAng; p.w = 0; p.fis = p.anim = false; girando--; S.giros++; rodando.delete(p);
+        p.cara.style.transform = ''; p.el.classList.remove('gira');
+        acerta(p);
+        continue;
+      }
+    }
+    const s1 = Math.round(p.ang / 180);
+    if (p.tipo !== 'enf' && (s1 - s0) & 1) p.el.classList.toggle('virada', p.virada = !p.virada);
+    p.cara.style.transform = `${T}${p.fe}(${(p.ang - s1 * 180).toFixed(1)}deg)`;
+  }
+}
+S.fisica = FIS;
+S.giroDe = e => { const p = mapa.get(e); return p ? { tipo: p.tipo, ang: p.ang || 0, gira: !!p.fis, virada: p.virada, quer: !!faceQuer(p) } : null; };   // para o teste
+
+// ---------- interação com as placas (um ouvinte para a parede inteira)
+const placaDe = alvo => mapa.get(alvo.closest?.('.pl'));
+el.placas.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  if (FIS && nivel === 'parede') cruza(e);                      // antes do resto: a placa de conteúdo já sai girando pela física, e quer() só diz em que face assentar
+  const p = placaDe(e.target);
+  if (!p || p.tipo === 'mur') return;
+  if (p.tipo === 'enf') { if (!FIS && e.timeStamp - p.ult > 1100) { p.ult = e.timeStamp; gira(p, null); } return; }
+  clearTimeout(p.sai); fechaTodas(p); quer(p, true);
+});
+el.placas.addEventListener('pointerout', e => {
+  if (e.pointerType !== 'mouse') return;
+  const p = placaDe(e.target);
+  if (!p || !p.quer || p.el.contains(e.relatedTarget)) return;
+  p.sai = setTimeout(() => { if (!p.espiando && document.activeElement !== p.el) quer(p, false); }, 320);
+});
+el.placas.addEventListener('focusin', e => { const p = placaDe(e.target); if (p && p.el.matches(':focus-visible')) { fechaTodas(p); quer(p, true); } });
+el.placas.addEventListener('focusout', e => { const p = placaDe(e.target); if (p && !p.espiando && p !== ponteiro.sob) quer(p, false); });
+el.placas.addEventListener('click', e => {
+  const p = placaDe(e.target);
+  if (!p || p.tipo === 'mur') return;
+  if (p.tipo === 'enf') return gira(p, null);
+  if (!RM && !p.quer) {                                    // primeiro toque: gira e mostra. O segundo entra.
+    fechaTodas(p); quer(p, true);
+    clearTimeout(p.sai); p.sai = setTimeout(() => { if (!p.espiando && p !== ponteiro.sob && document.activeElement !== p.el) quer(p, false); }, M.abre.fecha);
+    return;
+  }
+  if (!p.t.pecas.length) { p.el.classList.remove('nega'); void p.el.offsetWidth; p.el.classList.add('nega'); return; }   // «em breve»: diz que não
+  mergulha(p.k, p.cl ? p.cl.i0 : 0, p.el);
+});
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || nivel !== 'parede') return;
+  ponteiro.on = true; ponteiro.x = e.clientX; ponteiro.y = e.clientY; ponteiro.novo = true;
+  if (FIS) cruza(e);
+}, { passive: true });
+el.html.addEventListener('pointerleave', () => { ponteiro.on = false; ponteiro.am = ponteiro.em = null; });
+addEventListener('touchstart', () => { tocando = true; }, { passive: true });
+const semDedo = e => { tocando = e.touches.length > 0; ultimoScroll = performance.now(); };
+addEventListener('touchend', semDedo, { passive: true });
+addEventListener('touchcancel', semDedo, { passive: true });
+
+// ---------- o mergulho: uma placa do tamanho da tela nasce em cima da placa tocada e cresce até cobrir tudo
+const origemDe = cat => placas.find(p => p.tipo === 'top' && p.k === cat)?.el || null;
+function pintaPortal(cat) {
+  const t = TOPICOS[cat];
+  for (const k of ['cor', 'tinta', 'luz']) el.body.style.setProperty('--' + k, t[k]);
+  el.pSinal.innerHTML = Sinais.svg(t.id, 11 + cat, { j: 1.2 });
+}
+function medeOrigem() {
+  const r = Z.origem?.getBoundingClientRect(), ok = r && r.width > 4 && r.bottom > 0 && r.top < G.vh;
+  Z.s0 = (ok ? Math.max(r.width, r.height) : G.u * 2) / G.pd;
+  Z.x0 = ok ? r.left + r.width / 2 - G.vw / 2 : 0;
+  Z.y0 = ok ? r.top + r.height / 2 - innerHeight / 2 : 0;
+}
+function mergulha(cat, i0, origem) {
+  if (nivel !== 'parede' || Z.alvo || !TOPICOS[cat]?.pecas.length) return;
+  Object.assign(Z, { cat, i0, origem, alvo: 1, sujo: true });
+  pintaPortal(cat); medeOrigem();
+  if (RM) Z.t = 1;
+}
+function zoom(dt) {
+  if (Z.t !== Z.alvo) {
+    const d = Math.sign(Z.alvo - Z.t);
+    Z.t = clamp(Z.t + d * dt * 1000 / (d > 0 ? M.mergulho.ms : M.mergulho.volta));
+    Z.sujo = true;
+  }
+  if (!Z.sujo) return;
+  Z.sujo = false;
+  const z = S.mergulho = Math.max(io3(Z.t), zS);
+  const e = Math.pow(z, M.mergulho.curva), ec = out3(seg(z, 0, .7));
+  el.portal.classList.toggle('on', z > .001);
+  el.portal.style.transform = `translate3d(${lerp(Z.x0, 0, ec).toFixed(1)}px,${lerp(Z.y0, 0, ec).toFixed(1)}px,0) scale(${lerp(Z.s0, 1, e).toFixed(4)})`;
+  el.portal.style.opacity = seg(z, 0, .05).toFixed(3);
+  el.pSinal.style.opacity = (1 - seg(z, .38, .8)).toFixed(3);
+  el.banho.style.opacity = Math.pow(seg(z, .55, .97), 1.2).toFixed(3);
+  if (nivel === 'parede' && ((Z.alvo === 1 && Z.t >= 1) || zS >= .999)) chegou();   // só na ida: na volta z ainda está perto de 1 por alguns quadros
+}
+
+// ---------- rolagem programada e encaixe do trecho final
+function rolaPara(y, o = {}) {
+  if (o.ja || RM || !lenis) { if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y); o.fim?.(); return; }
+  programatico = true;
+  lenis.scrollTo(y, { duration: o.dur ?? clamp(.5 + Math.abs(y - scrollY) / 2600, .5, 2.2), easing: io3, lock: true, force: true, onComplete: () => { programatico = false; ultimoScroll = 0; o.fim?.(); } });
+}
+function encaixa(t) {
+  if (!zS || zS >= .999 || programatico || tocando || !ultimoScroll || t - ultimoScroll < 190) return;
+  rolaPara(zS > .4 ? G.yFim + G.fim : G.yFim, { dur: .9 });
+}
+
+// ---------- níveis e histórico: parede → galeria → peça. Voltar do navegador recua um nível.
+function trava(sim) {
+  el.html.classList.toggle('travado', sim);
+  if (sim) lenis?.stop(); else lenis?.start();
+  el.percurso.inert = sim; el.menu.inert = sim;
+}
+function chegou() {
+  if (nivel !== 'parede') return;
+  nivel = S.nivel = el.body.dataset.nivel = 'galeria';
+  Z.t = Z.alvo = 1;
+  if (zS) { rolaPara(G.yFim, { ja: true }); zS = 0; }       // a parede está grudada: voltar a rolagem ao pé dela não muda nada na tela
+  fechaMenu(); trava(true);
+  ponteiro.on = false;
+  Gal.entra(Z.cat, Z.i0);
+  if (!semPush) history.pushState({ n: 'galeria', cat: Z.cat, i0: Z.i0, prof: 1 }, '', '#' + TOPICOS[Z.cat].id);
+  semPush = false;
+  trilha();
+}
+function saiGaleria() {
+  Gal.sai();
+  nivel = S.nivel = el.body.dataset.nivel = 'parede';
+  trava(false); trilha();
+  if (scrollY > G.yFim) rolaPara(G.yFim, { ja: true });       // nunca voltar para dentro do trecho de mergulho
+  zS = 0; rolado = true;
+  fechaTodas(); medeOrigem();
+  Z.alvo = 0; Z.sujo = true;
+  if (RM) Z.t = 0;
+  Z.origem?.focus?.({ preventScroll: true });
+}
+function aplica(a) {
+  document.querySelector('dialog.livro[open]')?.close();   // voltar do navegador com o livro aberto: ele não fica por cima da galeria
+  if (a.n === 'parede') {
+    if (nivel === 'peca') Peca.fecha(true);
+    if (nivel !== 'parede') saiGaleria();
+    if (paraCasa) rolaPara(0);
+    paraCasa = false;
+  } else if (nivel === 'parede') { semPush = true; mergulha(a.cat, a.i0 || 0, origemDe(a.cat)); }
+  else if (a.n === 'galeria') Peca.fecha();
+  else if (nivel === 'galeria') Peca.abre(a.i, false);
+}
+function sobe(n) { history.go(-n); }
+function paraParede() { history.go(-(history.state?.prof || 1)); }
+history.scrollRestoration = 'manual';
+const hash0 = location.hash.slice(1).split('/');
+history.replaceState({ n: 'parede', prof: 0 }, '', location.pathname + location.search);
+addEventListener('popstate', e => aplica(e.state || { n: 'parede', prof: 0 }));
+$('#marca a').addEventListener('click', e => {
+  e.preventDefault();
+  if (nivel === 'parede') return rolaPara(0);
+  paraCasa = true; paraParede();
+});
+
+function trilha() {
+  const it = [['Parede', nivel === 'parede' ? null : paraParede, '']];
+  if (nivel !== 'parede') it.push([TOPICOS[Gal.st.catI].nome, nivel === 'galeria' ? null : () => sobe(1), selo(TOPICOS[Gal.st.catI], Gal.st.catI)]);
+  if (nivel === 'peca') it.push([S.peca.t, null, '']);
+  el.trilha.replaceChildren(...it.flatMap(([txt, fn, marca], k) => {
+    const n = document.createElement(fn ? 'button' : 'span');
+    n.innerHTML = marca; n.append(txt);
+    if (fn) { n.type = 'button'; n.addEventListener('click', fn); } else { n.setAttribute('aria-current', 'page'); if (k === 2) n.className = 'aqui'; }
+    if (!k) return [n];
+    const s = document.createElement('span'); s.className = 'sep'; s.textContent = '›'; s.setAttribute('aria-hidden', 'true');
+    return [s, n];
+  }));
+  G.cab = el.cabeca.offsetHeight;
+  el.html.style.setProperty('--cab', G.cab + 'px');
+  Gal.medir();
+}
+
+// ---------- menu fixo: lista de links de verdade. É o caminho do teclado e do leitor de tela.
+// O menu não entra direto no tópico (Beto, 04/12/2026): a parede anda até a placa dele, a placa se vira sozinha e recebe o foco;
+// o clique (ou Enter) nela é que entra. O endereço direto (#topico na URL) continua entrando: quem recebeu o link já escolheu.
+function mostra(k) {
+  const p = placas.find(p => p.tipo === 'top' && p.k === k);
+  if (!p || nivel !== 'parede') return;
+  const y = clamp(p.cy - (G.vh + (G.cab || 0)) / 2, 0, G.yFim), chega = () => { fechaTodas(p); quer(p, true); p.el.focus({ preventScroll: true }); };
+  fechaTodas(p);
+  if (Math.abs(y - scrollY) < 2) chega(); else rolaPara(y, { fim: chega });
+}
+el.menuLista.innerHTML = TOPICOS.map((t, k) => t.pecas.length
+  ? `<li><a href="#${t.id}" data-k="${k}">${selo(t, k)}${t.nome}</a></li>`
+  : `<li><span class="breve">${selo(t, k)}${t.nome} <small>· em breve</small></span></li>`).join('');
+function fechaMenu() { el.menu.classList.remove('aberto'); el.menuBtn.setAttribute('aria-expanded', 'false'); }
+el.menuBtn.addEventListener('click', () => el.menuBtn.setAttribute('aria-expanded', String(el.menu.classList.toggle('aberto'))));
+el.menuLista.addEventListener('click', e => {
+  const a = e.target.closest('a');
+  if (!a) return;
+  e.preventDefault();
+  mostra(+a.dataset.k);
+  fechaMenu();
+});
+document.addEventListener('click', e => { if (!el.menu.contains(e.target)) fechaMenu(); });
+
+// ---------- galeria em arco (WebGL puro: uma malha, um shader). A peça fica montada numa placa clara.
+const Gal = (() => {
+  const raiz = $('#galeria'), cv = $('#galeria canvas'), fant = $('#galeria .fantasma'), semGL = $('#galeria .sem-gl');
+  const leg = { caixa: $('#galeria .legenda'), conta: $('#galeria .conta'), t: $('#galeria h2'), sub: $('#galeria .sub') };
+  const cab = { selo: $('#galeria .g-cab .selo'), nome: $('#galeria .g-cab b') };
+  const btn = $('#abrir'), segue = $('#segue');
+  const st = { ativo: false, catI: 0, x: 0, v: 0, bojo: 0, split: 0, intro: 0, introAlvo: 0, alvoFixo: null, arr: null, idx: -1, escala: 1, escalaMax: 1, gl: false, quadros: 0, texturas: 0 };
+  S.galeria = st;
+  let gl = null, u = {}, nIdx = 0, itens = [], novo = true;
+  let W = 0, H = 0, sw = 0, sh = 0, esp = 1, cyS = 0, passo = .14, R = 1, sig = 1, segW = 1;
+  const sg = { x: 0, y: 0, ax: 0, ay: 0, s: .3, as: .3, on: false, rot: '' };
+  const texs = new Map(), filaTex = [];   // uma textura sobe para a GPU por quadro, para não engasgar
+
+  const VS = `attribute vec2 a;
+uniform vec2 uRes,uC,uS; uniform float uRot,uBojo,uSig,uA,uB,uCy; uniform mediump float uSomb;
+varying vec2 vUv; varying float vK;
+void main(){
+  vec2 l=a*uS; float c=cos(uRot),s=sin(uRot);
+  vec2 p=uC+vec2(l.x*c-l.y*s,l.x*s+l.y*c);
+  float g=exp(-(p.x*p.x)/(uSig*uSig));
+  float k=1.0+uBojo*(uA*g-uB*(1.0-g));
+  p*=k;
+  p.y+=uCy+uSomb*(8.0+34.0*max(k-0.8,0.0));
+  vUv=a+0.5; vK=k;
+  gl_Position=vec4(p.x/(uRes.x*0.5),-p.y/(uRes.y*0.5),0.0,1.0);
+}`;
+  const FS = `precision mediump float;
+uniform sampler2D uT; uniform vec4 uI; uniform float uSplit,uAlfa,uAfunda,uSomb; uniform vec3 uPapel,uChao;
+varying vec2 vUv; varying float vK;
+vec3 folha(vec2 uv){
+  vec2 t=(uv-uI.xy)/uI.zw;
+  vec2 d=step(vec2(0.0),t)*step(t,vec2(1.0));
+  return mix(uPapel,texture2D(uT,clamp(t,0.0,1.0)).rgb,d.x*d.y);
+}
+void main(){
+  if(uSomb>0.5){
+    vec2 q=abs(vUv-0.5)*2.0;
+    float m=(1.0-smoothstep(0.6,1.0,q.x))*(1.0-smoothstep(0.6,1.0,q.y));
+    float al=m*0.5*uAlfa;
+    gl_FragColor=vec4(vec3(0.0,0.012,0.03)*al,al);
+    return;
+  }
+  vec2 o=vec2(uSplit,0.0);
+  vec3 c=vec3(folha(vUv+o).r,folha(vUv).g,folha(vUv-o).b);
+  vec2 b=min(vUv,1.0-vUv);
+  c*=0.9+0.1*smoothstep(0.0,0.014,min(b.x,b.y));
+  c=mix(c,uChao,uAfunda);
+  gl_FragColor=vec4(c*uAlfa,uAlfa);
+}`;
+
+  function initGL() {
+    try { gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true }); } catch { gl = null; }
+    if (!gl) return;
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    gl.useProgram(pr);
+    for (const n of ['uRes', 'uC', 'uS', 'uRot', 'uBojo', 'uSig', 'uA', 'uB', 'uCy', 'uSomb', 'uT', 'uI', 'uSplit', 'uAlfa', 'uAfunda', 'uPapel', 'uChao']) u[n] = gl.getUniformLocation(pr, n);
+    const NX = 16, NY = 4, vs = [], is = [];
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) vs.push(i / NX - .5, j / NY - .5);
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; is.push(a, b, c, b, d, c); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vs), gl.STATIC_DRAW);
+    const la = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(is), gl.STATIC_DRAW);
+    nIdx = is.length;
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
+    gl.uniform3f(u.uPapel, 239 / 255, 231 / 255, 210 / 255); gl.uniform3f(u.uChao, 0, 17 / 255, 35 / 255); gl.uniform1i(u.uT, 0);   // --placa-clara e --chao
+    // aquece: o driver só compila o shader no primeiro desenho; melhor pagar isso na carga do que na entrada da galeria
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.uniform2f(u.uRes, 1, 1); gl.uniform1f(u.uSig, 1); gl.uniform2f(u.uS, 0, 0);
+    for (const s of [1, 0]) { gl.uniform1f(u.uSomb, s); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0); }
+    st.gl = true;
+  }
+
+  // a textura só existe para os painéis perto do meio; ar vem dos dados, então nada pula quando a imagem chega
+  function tex(it) {
+    let t = texs.get(it);
+    if (t) return t;
+    t = { t: gl ? gl.createTexture() : null, ok: false };
+    texs.set(it, t); st.texturas = texs.size;
+    if (gl) {
+      gl.bindTexture(gl.TEXTURE_2D, t.t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([217, 209, 187, 255]));
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    }
+    const im = new Image();
+    im.src = `img/${it.img}-g.webp`;
+    im.decode().then(() => filaTex.push(() => {                       // decode() tira a decodificação do quadro
+      if (texs.get(it) !== t) return;
+      t.ok = true; novo = true;
+      if (gl) { gl.bindTexture(gl.TEXTURE_2D, t.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); }
+    }), () => {});
+    return t;
+  }
+  function poda() {
+    if (texs.size <= M.gal.texturas) return;
+    const n = itens.length, c = mod(Math.round(st.x), n);
+    for (const [it, t] of texs) {
+      const i = itens.indexOf(it), d = i < 0 ? 99 : Math.min(mod(i - c, n), mod(c - i, n));
+      if (d > 5) { if (gl) gl.deleteTexture(t.t); texs.delete(it); }
+    }
+    st.texturas = texs.size;
+  }
+
+  function medir() {
+    W = innerWidth; H = innerHeight;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    sw = Math.min(W * .64, H * .4); sh = sw * 1.25; esp = sw * 1.12;
+    passo = M.gal.passo[W < 700 ? 0 : 1] * RAD; R = esp / passo; sig = esp * .78;
+    cyS = ((G.cab || 110) + 34 + H - (TOQUE ? 190 : 150)) / 2 - H / 2;    // a faixa fica entre o cabeçalho (com o nome do tópico) e a legenda
+    leg.caixa.style.top = Math.round(H / 2 + cyS + sh / 2 + 26) + 'px';
+    fant.style.top = Math.round(H / 2 + cyS) + 'px';
+    if (gl) { gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uSig, sig); gl.uniform1f(u.uCy, cyS); }
+    segW = fant.firstElementChild ? fant.firstElementChild.offsetWidth : 1;
+    novo = true;
+  }
+
+  // a placa abraça a peça: largura fixa, altura conforme a proporção (peça deitada ganha placa baixa)
+  const alt = ar => sw * clamp(.88 / ar + .12, .6, 1.25);
+  // retângulo da imagem dentro da placa de altura h, em uv (x, y, largura, altura)
+  function caixa(ar, h) {
+    const aw = .88, ah = 1 - .12 * sw / h, k = (aw * sw) / (ah * h);
+    const iw = ar > k ? aw : ah * h * ar / sw, ih = ar > k ? aw * sw / ar / h : ah;
+    return [(1 - iw) / 2, (1 - ih) / 2, iw, ih];
+  }
+  const mod = (k, n) => ((k % n) + n) % n;
+
+  function desenha() {
+    if (!gl) { const it = itens[mod(Math.round(st.x), itens.length)]; semGL.hidden = false; semGL.src = `img/${it.img}-g.webp`; return; }
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    const n = itens.length, c0 = Math.round(st.x), hn = Math.ceil(W / 2 / esp) + 2, g = M.gal, ks = [];
+    for (let k = c0 - hn; k <= c0 + hn; k++) ks.push(k);
+    ks.sort((a, b) => Math.abs(b - st.x) - Math.abs(a - st.x));           // de fora para o meio: o do centro por cima
+    gl.uniform1f(u.uBojo, st.bojo); gl.uniform1f(u.uA, g.bojoA); gl.uniform1f(u.uB, g.bojoB); gl.uniform1f(u.uSplit, st.split * g.split);
+    for (const k of ks) {
+      const d = k - st.x, ei = out3(clamp(st.intro * 1.7 - Math.abs(d) * .22));
+      if (ei <= 0) continue;
+      const it = itens[mod(k, n)], ang = d * passo, cx = R * Math.sin(ang) * (1 + (1 - ei) * .5), cy = R * (1 - Math.cos(ang));
+      const w = Math.exp(-(cx * cx) / (sig * sig)), cr = lerp(.62, 1, ei), t = tex(it), h = alt(it.ar);
+      gl.uniform2f(u.uC, cx, cy); gl.uniform1f(u.uRot, ang); gl.uniform1f(u.uAlfa, ei);
+      gl.uniform1f(u.uSomb, 1); gl.uniform2f(u.uS, sw * cr * 1.3, h * cr * 1.24);
+      gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
+      gl.uniform1f(u.uSomb, 0); gl.uniform2f(u.uS, sw * cr, h * cr);
+      gl.uniform4fv(u.uI, caixa(it.ar, h)); gl.uniform1f(u.uAfunda, st.bojo * (1 - w) * .36 + (1 - w) * .12);
+      gl.bindTexture(gl.TEXTURE_2D, t.t);
+      gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
+    }
+    poda();
+  }
+
+  function legenda() {
+    const n = itens.length, i = mod(Math.round(st.x), n);
+    if (i === st.idx) return;
+    st.idx = i;
+    const it = itens[i];
+    leg.conta.textContent = `${pad(i + 1)} / ${pad(n)}`; leg.t.textContent = it.t; leg.sub.textContent = [it.cli, it.proj, it.a, it.fmt].filter(Boolean).join(' · ');
+    btn.setAttribute('aria-label', 'Abrir: ' + it.t);
+  }
+
+  // qual painel está sob o ponto: 0 = o do meio, ±1 vizinhos, null = nenhum
+  function alvoEm(px, py) {
+    const c0 = Math.round(st.x);
+    for (const dk of [0, -1, 1, -2, 2]) {
+      const ang = (c0 + dk - st.x) * passo;
+      if (Math.abs(px - W / 2 - R * Math.sin(ang)) < sw / 2 && Math.abs(py - H / 2 - cyS - R * (1 - Math.cos(ang))) < alt(itens[mod(c0 + dk, itens.length)].ar) / 2) return dk;
+    }
+    return null;
+  }
+
+  function quadro(dt) {
+    if (filaTex.length) filaTex.shift()();
+    if (!st.ativo && st.intro <= 0) return;
+    const g = M.gal;
+    let vivo = novo; novo = false;
+    if (st.intro !== st.introAlvo) {
+      const dir = Math.sign(st.introAlvo - st.intro);
+      st.intro = RM ? st.introAlvo : clamp(st.intro + dir * dt / (dir > 0 ? g.entra : g.sai));
+      vivo = true;
+    }
+    if (st.arr) { st.arr.v *= Math.exp(-dt * 8); vivo = true; }
+    else {
+      const fixo = st.alvoFixo != null, alvo = fixo ? st.alvoFixo : Math.round(st.x);
+      const f = fixo ? 1 : 1 - clamp(Math.abs(st.v) / g.vSolta);
+      st.v += ((alvo - st.x) * g.mola - st.v * g.amort) * f * dt;
+      st.v *= Math.exp(-g.atrito * (1 - f) * dt);
+      st.x += st.v * dt;
+      if (Math.abs(alvo - st.x) < .0006 && Math.abs(st.v) < .004) { st.x = alvo; st.v = 0; if (fixo) st.alvoFixo = null; } else vivo = true;
+    }
+    const vel = st.arr ? st.arr.v : st.v;
+    const bA = RM ? 0 : 1 - Math.exp(-Math.abs(vel) / g.vBojo), sA = RM ? 0 : clamp(vel / g.vSplit, -1, 1);
+    if (Math.abs(bA - st.bojo) > .0008 || Math.abs(sA - st.split) > .0008) {
+      st.bojo += (bA - st.bojo) * (1 - Math.exp(-dt * (bA > st.bojo ? g.sobe : g.desce)));
+      st.split += (sA - st.split) * (1 - Math.exp(-dt * 10));
+      vivo = true;
+    }
+    // a placa «abrir» que segue o ponteiro
+    if (sg.on && (Math.abs(sg.ax - sg.x) + Math.abs(sg.ay - sg.y) > .3 || Math.abs(sg.as - sg.s) > .004)) {
+      const k = 1 - Math.exp(-dt * 13);
+      sg.x += (sg.ax - sg.x) * k; sg.y += (sg.ay - sg.y) * k; sg.s += (sg.as - sg.s) * k;
+      segue.style.transform = `translate3d(${sg.x.toFixed(1)}px,${sg.y.toFixed(1)}px,0) rotate(-3deg) scale(${sg.s.toFixed(3)})`;
+    }
+    if (!vivo) return;
+    const cx0 = R * Math.sin((Math.round(st.x) - st.x) * passo), w0 = Math.exp(-(cx0 * cx0) / (sig * sig));
+    st.escala = 1 + st.bojo * (g.bojoA * w0 - g.bojoB * (1 - w0));
+    st.escalaMax = Math.max(st.escalaMax, st.escala);
+    st.quadros++;
+    legenda();
+    leg.caixa.style.opacity = (st.intro * (1 - .75 * st.bojo)).toFixed(3);
+    fant.style.transform = `translate3d(${(-mod(st.x * esp * .4, segW) - segW).toFixed(1)}px,-50%,0)`;
+    desenha();
+  }
+
+  function entra(catI, i0 = 0) {
+    const t = TOPICOS[catI];
+    Object.assign(st, { ativo: true, catI, x: i0, v: 0, bojo: 0, split: 0, idx: -1, alvoFixo: null, arr: null, intro: 0, introAlvo: 1, escala: 1, escalaMax: 1 });
+    itens = t.pecas;
+    raiz.hidden = false; raiz.setAttribute('aria-label', 'Galeria: ' + t.nome);
+    cab.selo.innerHTML = Sinais.svg(t.id, 11 + catI, { j: 1 }); cab.nome.textContent = t.nome;
+    fant.innerHTML = `<span>${t.nome}</span>`.repeat(6);
+    medir(); legenda();
+    for (let d = -2; d <= 2; d++) tex(itens[mod(i0 + d, itens.length)]);
+    requestAnimationFrame(() => { if (!st.ativo) return; raiz.classList.add('viva'); btn.focus({ preventScroll: true }); });
+  }
+  function sai() {
+    st.ativo = false; st.introAlvo = 0; st.arr = null; sg.on = false;
+    raiz.classList.remove('viva', 'arrastando'); segue.classList.remove('on');
+    setTimeout(() => { if (!st.ativo) raiz.hidden = true; }, 400);
+  }
+  function passoPara(d) { st.alvoFixo = (st.alvoFixo ?? Math.round(st.x)) + d; }
+  function abrePeca() { if (st.ativo && nivel === 'galeria') Peca.abre(mod(Math.round(st.x), itens.length)); }
+  function centra(i) { st.x = i; st.v = 0; st.alvoFixo = null; st.idx = -1; novo = true; }
+  // onde a imagem do painel do meio está na tela (para a página da peça nascer dela)
+  function retImagem(i) {
+    const a = alt(itens[i].ar), [x, y, w, h] = caixa(itens[i].ar, a);
+    return { x: W / 2 - sw / 2 + x * sw, y: H / 2 + cyS - a / 2 + y * a, w: w * sw, h: h * a };
+  }
+
+  // arrastar, arremessar, tocar
+  raiz.addEventListener('pointerdown', e => {
+    if (!st.ativo || e.button || e.target.closest('button')) return;
+    raiz.setPointerCapture(e.pointerId);
+    st.arr = { id: e.pointerId, ux: e.clientX, uy: e.clientY, ut: e.timeStamp, t0: e.timeStamp, v: 0, andou: 0 };
+    st.alvoFixo = null; st.v = 0; raiz.classList.add('arrastando');
+  });
+  raiz.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') {
+      const hit = st.arr ? 9 : alvoEm(e.clientX, e.clientY), rot = hit === 0 ? 'abrir' : hit === 9 || hit == null ? '' : 'ver';
+      sg.ax = e.clientX; sg.ay = e.clientY; sg.as = hit === 0 ? 1 : hit === 9 ? .42 : hit == null ? .26 : .68;
+      if (!sg.on) { sg.on = true; sg.x = sg.ax; sg.y = sg.ay; segue.classList.add('on'); }
+      if (rot !== sg.rot) segue.textContent = sg.rot = rot;
+    }
+    const a = st.arr;
+    if (!a || a.id !== e.pointerId) return;
+    const dx = e.clientX - a.ux, dy = e.clientY - a.uy, d = Math.abs(dx) >= Math.abs(dy) ? dx : dy, dt = Math.max(1, e.timeStamp - a.ut) / 1000;
+    a.ux = e.clientX; a.uy = e.clientY; a.ut = e.timeStamp; a.andou += Math.abs(d);
+    st.x -= d / esp; a.v = lerp(a.v, -d / esp / dt, .4);
+  });
+  const solta = e => {
+    const a = st.arr;
+    if (!a || a.id !== e.pointerId) return;
+    st.arr = null; raiz.classList.remove('arrastando');
+    if (e.type === 'pointerup' && a.andou < 8 && e.timeStamp - a.t0 < 400) {
+      const hit = alvoEm(e.clientX, e.clientY);
+      if (hit === 0) abrePeca(); else if (hit != null) passoPara(hit);
+      return;
+    }
+    st.v = e.timeStamp - a.ut < 90 ? clamp(a.v, -16, 16) : 0;
+  };
+  raiz.addEventListener('pointerup', solta);
+  raiz.addEventListener('pointercancel', solta);
+  raiz.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !st.arr) { sg.on = false; segue.classList.remove('on'); } });
+  raiz.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (!st.ativo) return;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    st.alvoFixo = null; st.v = clamp(st.v + clamp(d, -160, 160) * M.gal.roda, -14, 14);
+  }, { passive: false });
+  btn.addEventListener('click', abrePeca);
+  $('#galeria .g-dica').textContent = TOQUE ? 'arraste, arremesse, toque para abrir' : 'arraste, role ou use as setas';
+
+  try { initGL(); } catch (err) { console.error('WebGL da galeria falhou:', err); gl = null; }
+  // para o teste: redesenha e lê um pixel do canvas (x, y em px de tela)
+  st.amostra = (x, y) => { if (!gl) return null; desenha(); const px = new Uint8Array(4), k = cv.width / W; gl.readPixels(Math.round(x * k), cv.height - Math.round(y * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [...px]; };
+  return { st, medir, quadro, entra, sai, passoPara, abrePeca, centra, retImagem };
+})();
+
+// ---------- página da peça: a imagem voa do painel para a placa clara; páginas internas descem na coluna do texto
+const Peca = (() => {
+  const raiz = $('#peca'), img = $('#peca-img'), prova = $('#peca .prova'), btLivro = $('#peca-livro');
+  let i = 0, livro = null;   // livro: a peça aberta, se ela tem páginas para folhear
+  $('#peca-livro .selo').innerHTML = Sinais.svg('livreto', 5, { j: 1 });
+  // o simulador é o módulo comum (../comum/livro.js): um <dialog> por cima de tudo, que devolve o foco ao botão ao fechar
+  const folheia = () => { if (livro) window.abrirLivro(livro.livro, { titulo: livro.t, origem: btLivro }); };
+  btLivro.addEventListener('click', folheia);
+  img.addEventListener('click', folheia);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // carrossel de post: a tira é rolagem nativa com encaixe (arrasto no toque sai de graça). Setas, bolinhas e teclado só mandam rolar;
+  // contador e bolinhas leem a rolagem, então acompanham qualquer um dos caminhos
+  const trilho = $('#peca-trilho'), pts = $('#car-pts'), aviso = $('#peca-aviso'), setas = [$('#car-ant'), $('#car-seg')];
+  let nCar = 0, slide = 0;
+  const slidePara = k => trilho.scrollTo({ left: clamp(k, 0, nCar - 1) * trilho.scrollWidth / nCar, behavior: RM ? 'instant' : 'smooth' });   // scrollWidth / n: a largura do slide pode ser fracionária
+  function marca() {
+    const k = clamp(Math.round(trilho.scrollLeft / (trilho.scrollWidth / nCar || 1)), 0, nCar - 1);
+    if (!nCar || k === slide) return;
+    if (slide >= 0) aviso.textContent = `Imagem ${k + 1} de ${nCar}`;
+    slide = k;
+    $('#car-n').textContent = `${k + 1}/${nCar}`;
+    [...pts.children].forEach((b, j) => (j === k ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+    setas.forEach((b, j) => b.setAttribute('aria-disabled', j ? k === nCar - 1 : k === 0));
+  }
+  trilho.addEventListener('scroll', marca, { passive: true });
+  setas.forEach((b, j) => b.addEventListener('click', () => slidePara(slide + (j ? 1 : -1))));
+  pts.addEventListener('click', e => { const b = e.target.closest('button'); if (b) slidePara([...pts.children].indexOf(b)); });
+  function enche(k) {
+    const cat = Gal.st.catI, c = TOPICOS[cat], it = c.pecas[k];
+    // ponytail: o carrossel é reconhecido pela palavra que gera_img.py põe no formato («Post de Instagram · carrossel de 5»), só nos posts
+    // de rede social. Se o rótulo mudar, gravar um campo próprio (car: true) em gera_img.py e ler aqui.
+    const car = /carrossel/.test(it.fmt) && it.mais.length ? it.mais : null;
+    i = k; S.peca = { i: k, t: it.t };
+    while (img.nextSibling) img.nextSibling.remove();
+    prova.classList.remove('voa'); prova.classList.toggle('car', !!car);
+    nCar = car ? car.length + 1 : 0; slide = -1;
+    if (car) {
+      trilho.insertAdjacentHTML('beforeend', car.map(m => `<img decoding="async" draggable="false" src="img/${m.img}.webp" alt="${esc(it.t)}: ${esc(m.leg)}">`).join(''));
+      pts.innerHTML = car.concat(0).map((_, j) => `<button type="button" aria-label="Imagem ${j + 1} de ${nCar}"><i></i></button>`).join('');
+      trilho.tabIndex = 0; trilho.setAttribute('role', 'group'); trilho.setAttribute('aria-roledescription', 'carrossel'); trilho.setAttribute('aria-label', `${it.t}: ${nCar} imagens. Setas passam de imagem.`);
+      trilho.scrollLeft = 0; marca();
+    } else { pts.innerHTML = ''; for (const a of ['tabindex', 'role', 'aria-roledescription', 'aria-label']) trilho.removeAttribute(a); }
+    img.src = `img/${it.img}-g.webp`; img.alt = it.t; img.style.aspectRatio = it.ar;
+    const cheia = new Image();                                        // a de 1200 px entra quando chegar
+    cheia.src = `img/${it.img}.webp`;
+    cheia.decode().then(() => { if (S.peca && S.peca.i === k && Gal.st.catI === cat) img.src = cheia.src; }, () => {});
+    prova.classList.toggle('larga', it.ar > 1.25); prova.style.setProperty('--ar', it.ar);
+    $('#peca-leg').textContent = it.leg || (it.mais.length && !car ? 'capa' : it.fmt);
+    $('#peca-selo').innerHTML = Sinais.svg(c.id, 11 + cat, { j: 1 });
+    $('#peca-olho').textContent = `${c.nome} · ${pad(k + 1)} / ${pad(c.pecas.length)}`;
+    $('#peca-t').textContent = it.t;
+    const lv = window.abrirLivro && it.livro && window.LIVROS?.[it.livro];
+    livro = lv ? it : null;
+    $('#peca-livro-p').hidden = !lv; raiz.classList.toggle('com-livro', !!lv);
+    if (lv) $('#peca-livro-t').textContent = `Folhear · ${lv.n} páginas`;
+    const fiz = FIZ[it.cli + '/' + it.proj] || FIZ[it.cli];
+    const linhas = [['Cliente', it.cli], ['Projeto', it.proj], ['Ano', it.a], ['Formato', it.fmt]].filter(l => l[1]);
+    $('#peca-ficha').innerHTML = linhas.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('') + (fiz ? '' : '<div><dt>O que o Beto fez</dt><dd class="falta">a descrever</dd></div>');
+    $('#peca-txt').innerHTML = (fiz ? esc(fiz) : '') + (it.cli === 'Notecar' ? ' <a href="../caso/notecar/index.html" target="_blank" rel="noopener">Ver o case completo do Notecar</a>' : '');
+    $('#peca-txt').hidden = !fiz && it.cli !== 'Notecar';
+    $('#peca-dentro').innerHTML = it.mais.length && !car   // as imagens do carrossel já estão na tira; «por dentro» é das peças de várias páginas
+      ? '<p class="nota" aria-hidden="true">por dentro</p>' + it.mais.map(m => `<figure style="--ar:${m.ar}"><img loading="lazy" decoding="async" src="img/${m.img}.webp" alt="${esc(it.t)}: ${esc(m.leg)}" style="aspect-ratio:${m.ar}"><figcaption>${esc(m.leg)}</figcaption></figure>`).join('')
+      : '';
+  }
+  function voa(de, volta) {
+    prova.classList.add('voa');   // no carrossel, a tira deixa de cortar enquanto a capa voa (e volta ao primeiro slide); enche() e o fim do voo tiram a classe
+    const para = img.getBoundingClientRect();
+    if (!para.width) return prova.classList.remove('voa');
+    const kf = [{ transform: `translate(${de.x - para.left}px,${de.y - para.top}px) scale(${de.w / para.width})` }, { transform: 'none' }];
+    const a = img.animate(volta ? kf.reverse() : kf, { duration: volta ? 420 : 640, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+    if (!volta) a.finished.then(() => prova.classList.remove('voa'), () => {});
+  }
+  function abre(k, push = true) {
+    if (nivel !== 'galeria') return;
+    enche(k);
+    nivel = S.nivel = el.body.dataset.nivel = 'peca';
+    if (push) history.pushState({ n: 'peca', cat: Gal.st.catI, i: k, prof: 2 }, '', `#${TOPICOS[Gal.st.catI].id}/${k + 1}`);
+    trilha();
+    raiz.hidden = false; raiz.scrollTop = 0; $('#galeria').inert = true;
+    const de = Gal.retImagem(k);
+    requestAnimationFrame(() => { raiz.classList.add('aberta'); if (!RM) voa(de, false); $('#peca-volta').focus({ preventScroll: true }); });
+  }
+  function fecha(direto) {
+    if (nivel !== 'peca') return;
+    nivel = S.nivel = el.body.dataset.nivel = 'galeria'; S.peca = null;
+    $('#galeria').inert = false;
+    trilha(); Gal.centra(i);
+    if (!RM && !direto && raiz.scrollTop < 40) voa(Gal.retImagem(i), true);
+    raiz.classList.remove('aberta');
+    setTimeout(() => { if (nivel !== 'peca') { raiz.hidden = true; img.getAnimations().forEach(a => a.cancel()); } }, direto ? 0 : 440);
+  }
+  const volta = $('#peca-volta');
+  volta.addEventListener('click', () => sobe(1));
+  // passa de peça dentro do tópico, para a frente ou para trás (dá a volta nas pontas, como a galeria). Botões e setas do teclado
+  function passa(d) {
+    const c = TOPICOS[Gal.st.catI], n = c.pecas.length, k = (i + d + n) % n;
+    if (nivel !== 'peca' || n < 2) return;
+    raiz.classList.add('troca'); img.getAnimations().forEach(a => a.cancel());
+    enche(k); raiz.scrollTop = 0; trilha();
+    history.replaceState({ n: 'peca', cat: Gal.st.catI, i: k, prof: 2 }, '', `#${c.id}/${k + 1}`);
+    aviso.textContent = `Peça ${k + 1} de ${n}: ${c.pecas[k].t}`;
+    const f = document.activeElement;   // o foco não pode ficar num botão que sumiu com a peça anterior (Folhear, bolinha do carrossel)
+    if (!f || f === el.body || f.closest('[hidden]')) volta.focus({ preventScroll: true });
+    requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.remove('troca')));
+  }
+  $('#peca-prox').addEventListener('click', () => passa(1));
+  $('#peca-ant').addEventListener('click', () => passa(-1));
+  return { abre, fecha, passa, slide: d => slidePara(slide + d) };
+})();
+
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (nivel === 'peca') sobe(1); else if (nivel === 'galeria') paraParede(); else { fechaMenu(); fechaTodas(); }
+    return;
+  }
+  if (e.altKey || e.ctrlKey || e.metaKey) return;   // atalho do navegador (Alt+← é «voltar»): não é nosso
+  if (nivel === 'peca') {
+    // ← → passam de peça, como no Instagram do computador; com o foco dentro do carrossel, passam de imagem. Não disputam com o livro
+    // (o <dialog> dele segura o teclado) nem com campo de texto
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!d || e.shiftKey || e.repeat || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault();
+    if (e.target.closest?.('.prova.car')) Peca.slide(d); else Peca.passa(d);
+    return;
+  }
+  if (nivel !== 'galeria') return;
+  if (e.key === 'ArrowRight') Gal.passoPara(1);
+  else if (e.key === 'ArrowLeft') Gal.passoPara(-1);
+  else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button, a')) Gal.abrePeca();
+  else return;
+  e.preventDefault();
+});
+
+// ---------- laço único. O trabalho só acontece quando algo mudou.
+let tAnt = 0;
+function laco(t) {
+  requestAnimationFrame(laco);
+  lenis?.raf(t);
+  const dt = clamp((t - tAnt) / 1000, .001, .05); tAnt = t;
+  while (pend.length && pend[0][0] <= t) pend.shift()[1].troca?.();
+  if (agenda.length) { let k = 0; for (const it of agenda) { if (it[0] <= t) it[1](it[2], it[3]); else agenda[k++] = it; } agenda.length = k; }
+  if (nivel === 'parede') {
+    const y = scrollY;                 // uma leitura por quadro: cada leitura de scrollY obriga o navegador a fechar estilo e layout
+    if (rolado) { rolado = false; aoRolar(y); }
+    poses(dt, y, t);
+    encaixa(t);
+  }
+  fisica(dt);
+  zoom(dt);
+  Gal.quadro(dt);
+}
+
+// ---------- partida
+el.dicaA.innerHTML = '<span>role a parede</span>';
+el.dicaB.innerHTML = `<span>continue para entrar em <b>${TOPICOS[ULT].nome}</b></span>`;
+addEventListener('scroll', () => { rolado = true; ultimoScroll = performance.now(); }, { passive: true });
+scrollTo(0, 0);
+monta(); trilha();
+S.monta = monta;
+let larguraAnt = G.vw;
+addEventListener('resize', () => {
+  if (el.html.clientWidth === larguraAnt && TOQUE) { G.vh = innerHeight; Gal.medir(); return; }   // barra de endereço do celular entrando e saindo
+  larguraAnt = el.html.clientWidth;
+  if (nivel === 'parede') { monta(); chegada(); } else { const y = scrollY; monta(); scrollTo(0, Math.min(y, G.yFim)); Gal.medir(); }
+});
+if (M.glifos) document.fonts?.load('66px "Linear A"', String.fromCodePoint(GLIFOS[0])).then(() => el.placas.classList.add('glifos'), () => {});   // ver .gl em estilo.css
+// o nome só é fatiado com as fontes na mão (sem isso sairia em Georgia); a abertura parte de lá. Se a fonte falhar, segue com a reserva
+const comFontes = () => { fontes = true; pintaNome(); };
+(document.fonts ? Promise.all([document.fonts.load('800 100px Bitter'), document.fonts.load('400 30px Solitreo')]) : Promise.resolve()).then(comFontes, comFontes);
+if (!RM && window.Lenis) lenis = new Lenis({ lerp: .11, smoothWheel: true });
+requestAnimationFrame(laco);
+
+// link direto: #editorial abre a galeria; #editorial/3 abre a peça
+const cat0 = TOPICOS.findIndex(t => t.id === hash0[0] && t.pecas.length);
+if (cat0 >= 0) {
+  Object.assign(Z, { cat: cat0, i0: 0, origem: origemDe(cat0), t: 1, alvo: 1, sujo: true });
+  pintaPortal(cat0); medeOrigem();
+  const k = parseInt(hash0[1], 10) - 1;
+  if (k >= 0 && k < TOPICOS[cat0].pecas.length) setTimeout(() => { Gal.centra(k); Peca.abre(k); }, 60);
+}
+})();

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beto Alvim · Portfólio</title>
+<meta name="description" content="Portfólio de Beto Alvim, designer: editorial, redes sociais, marketing esportivo, identidade visual e apps.">
+<meta name="theme-color" content="#00070f">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/bitter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/raleway-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../comum/livro.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body data-nivel="parede" class="topo">
+
+<!-- tremor de mão para os glifos de fonte: sem isto eles saem limpos demais ao lado da tinta -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <filter id="mao1" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="mao2" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="G" yChannelSelector="R"/></filter>
+</defs></svg>
+<div id="lvh" aria-hidden="true"></div>
+
+<header id="cabeca">
+  <h1 id="marca"><a href="./">Beto Alvim</a></h1>
+  <nav id="menu" aria-label="Tópicos">
+    <button id="menu-btn" type="button" aria-expanded="false" aria-controls="menu-lista">Tópicos</button>
+    <ul id="menu-lista"></ul>
+  </nav>
+  <nav id="trilha" aria-label="Onde você está"></nav>
+</header>
+
+<!-- a parede é a página: rola de verdade. #rolo é o trecho final de rolagem que faz o mergulho no último tópico -->
+<main id="percurso">
+  <div id="parede">
+    <div id="placas"></div>
+    <footer id="rodape">
+      <p class="sobre">Beto Alvim · Designer desde 1994 · Brasília</p>
+      <p class="bio">Dots Bureau (1997–2000), Publicis Salles Norton (2003–2005), Câmara dos Deputados (2005–2012), ONIS, fundador (2008–2014) e Senado Federal (2014–2023, Jornal do Senado e criação). Publicidade e Propaganda (UniCEUB) e pós em Marketing Esportivo (IESB). Projetos autorais: Notecar, CoachOS e OxO.</p>
+    </footer>
+  </div>
+  <div id="rolo" aria-hidden="true"></div>
+</main>
+
+<p class="dica" id="dica-a" aria-hidden="true"></p>
+<p class="dica" id="dica-b" aria-hidden="true"></p>
+<div id="portal" aria-hidden="true"><div class="p-sinal"></div><div id="banho"></div></div>
+
+<section id="galeria" hidden data-lenis-prevent aria-label="Galeria do tópico">
+  <div class="chao" aria-hidden="true"><div class="fantasma" data-enfeite></div></div>
+  <canvas aria-hidden="true"></canvas>
+  <img class="sem-gl" alt="" hidden>
+  <p class="g-cab"><span class="selo" aria-hidden="true"></span><b></b></p>
+  <div class="legenda">
+    <span class="conta"></span>
+    <h2></h2>
+    <span class="sub"></span>
+  </div>
+  <p class="g-dica"></p>
+  <button id="abrir" class="redondo" type="button">abrir</button>
+  <div id="segue" class="redondo" aria-hidden="true"></div>
+</section>
+
+<article id="peca" hidden data-lenis-prevent aria-labelledby="peca-t">
+  <div class="peca-in">
+    <figure class="prova">
+      <!-- .trilho guarda a imagem da peça. Em post que é carrossel (classe .car, posta pelo app.js) vira a tira horizontal com encaixe,
+           como no Instagram: um slide por vez, arrasto no toque, setas no computador, contador e bolinhas -->
+      <div class="quadro">
+        <div class="trilho" id="peca-trilho"><img id="peca-img" alt="" draggable="false"></div>
+        <button class="car-seta car-ant" id="car-ant" type="button" aria-label="Imagem anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+        <button class="car-seta car-seg" id="car-seg" type="button" aria-label="Próxima imagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+        <p class="car-n" id="car-n" aria-hidden="true"></p>
+      </div>
+      <div class="car-pts" id="car-pts"></div>
+      <figcaption class="sobe" style="--n:1" id="peca-leg"></figcaption>
+    </figure>
+    <div class="peca-txt">
+      <p class="olho sobe" style="--n:0"><span class="selo" id="peca-selo" aria-hidden="true"></span><span id="peca-olho"></span></p>
+      <h2 class="sobe" style="--n:1" id="peca-t"></h2>
+      <!-- só aparece em peça de várias páginas que virou livro (../comum/livros.json) -->
+      <p class="sobe" style="--n:2" id="peca-livro-p" hidden><button class="folhear" id="peca-livro" type="button"><span class="selo" aria-hidden="true"></span><span id="peca-livro-t"></span></button></p>
+      <dl class="ficha sobe" style="--n:2" id="peca-ficha"></dl>
+      <p class="texto sobe" style="--n:3" id="peca-txt"></p>
+      <div class="peca-nav sobe" style="--n:4">
+        <button id="peca-volta" type="button">Voltar à galeria</button>
+        <span class="par">
+          <button id="peca-ant" class="so-seta" type="button" aria-label="Peça anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+          <button id="peca-prox" class="prox" type="button">Próxima peça<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+        </span>
+        <p class="tecla">No teclado, <kbd>←</kbd> e <kbd>→</kbd> passam de peça</p>
+      </div>
+      <p class="so-leitor" id="peca-aviso" aria-live="polite"></p>
+      <div class="dentro sobe" style="--n:5" id="peca-dentro"></div>
+    </div>
+  </div>
+</article>
+
+<noscript><p style="position:fixed;inset:auto 16px 16px;z-index:99;background:#001123;color:#ffefc4;padding:12px">Este protótipo precisa de JavaScript.</p></noscript>
+<script src="lib/lenis.min.js"></script>
+<script src="sinais.js"></script>
+<script src="dados.js"></script>
+<script src="../comum/paginas.js"></script>
+<script src="../comum/livro.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

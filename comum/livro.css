@@ -1,0 +1,52 @@
+/* Livro que folheia (livro.js). Cor e fonte vêm do protótipo pelas variáveis --livro-*; aqui fica só o padrão. */
+dialog.livro{--f:var(--livro-fundo,#f3efe6);--t:var(--livro-tinta,#001123);--a:var(--livro-acento,#a21d03);
+  position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;
+  background:var(--f);color:var(--t);font:500 15px/1.3 var(--livro-fonte,Raleway,system-ui,sans-serif);
+  overflow:hidden;overscroll-behavior:contain}
+/* minmax(0,1fr) e min-width:0: sem isso a tira de páginas alarga a coluna e empurra tudo para fora da tela */
+dialog.livro[open]{display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr)}
+dialog.livro::backdrop{background:var(--f)}
+.livro [hidden]{display:none!important}
+.livro header{display:flex;align-items:center;gap:16px;padding:10px 16px}
+.livro h2{flex:1;min-width:0;margin:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.livro-n{margin:0;white-space:nowrap;font-feature-settings:"lnum","tnum"}
+.livro button{font:inherit;color:inherit;background:none;border:1.5px solid currentColor;border-radius:999px;
+  min-width:44px;min-height:44px;padding:0 16px;cursor:pointer}
+.livro button:disabled{opacity:.25;cursor:default}
+.livro button:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.livro .livro-nav{position:absolute;top:50%;translate:0 -50%;z-index:2;display:grid;place-items:center;padding:0;background:var(--f)}
+.livro-ant{left:12px}.livro-ant svg{rotate:180deg}.livro-seg{right:12px}
+.livro-palco{position:relative;min-height:0;min-width:0;display:grid;place-items:center;padding:8px 72px 28px}
+
+/* livro aberto: duas páginas paradas e uma folha que vira por cima */
+.livro-bloco{position:relative;aspect-ratio:calc(2*var(--ar));height:min(100%,calc((100vw - 144px)/(2*var(--ar))));
+  perspective:2400px;translate:0;transition:translate .62s cubic-bezier(.35,.05,.25,1);
+  cursor:pointer;touch-action:none;user-select:none}
+.livro-bloco[data-lado=capa]{translate:-25%}   /* capa fechada fica no centro da tela */
+.livro-bloco[data-lado=fim]{translate:25%}
+.livro-pg,.livro-folha{position:absolute;top:0;width:50%;height:100%}
+.livro-pg,.livro-face img{display:block;object-fit:contain;background:#fff}
+.livro-pg,.livro-face{box-shadow:0 10px 30px rgba(0,17,35,.22)}
+.livro-esq{left:0}.livro-dir,.livro-folha{left:50%}
+.livro-lombada{position:absolute;left:50%;top:0;width:9%;height:100%;translate:-50%;pointer-events:none;transition:opacity .3s;
+  background:linear-gradient(90deg,transparent,rgba(0,0,0,.16) 46%,rgba(0,0,0,.3) 50%,rgba(0,0,0,.16) 54%,transparent)}
+.livro-bloco:not([data-lado=""]) .livro-lombada{opacity:0}
+.livro-folha{transform-origin:0 50%;transform-style:preserve-3d}
+.livro-face{position:absolute;inset:0;backface-visibility:hidden;background:#fff}
+.livro-face img{width:100%;height:100%}
+.livro-face::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.2),transparent 16%)}
+.livro-verso{transform:rotateY(180deg)}
+.livro-verso::after{background:linear-gradient(270deg,rgba(0,0,0,.2),transparent 16%)}
+
+/* uma página por vez: tela estreita */
+/* place-items:normal: o Chrome novo aplica o "center" do palco também em bloco, e a tira encolhia para o conteúdo e saía do lugar */
+.livro-tira .livro-palco{display:block;place-items:normal;padding:0 0 12px}
+.livro-rolo{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.livro-rolo figure{flex:0 0 100%;box-sizing:border-box;min-height:0;margin:0;padding:0 72px;display:grid;place-items:center;scroll-snap-align:center}
+.livro-rolo img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;box-shadow:0 10px 30px rgba(0,17,35,.22)}
+@media (max-width:699px){
+  .livro-rolo figure{padding:0 8px}
+  .livro-tira .livro-palco{padding-bottom:68px}
+  .livro .livro-nav{top:auto;bottom:12px;translate:none}
+}
+@media (prefers-reduced-motion:reduce){.livro-bloco{transition:none}}

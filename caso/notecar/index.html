@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Notecar · Beto Alvim</title>
+<meta name="description" content="Notecar, o prontuário do carro: plano de revisões, gastos e comprovantes de cada veículo num lugar só. Case de design de Beto Alvim.">
+<style>
+/* Tokens herdados do mundo (prototipo/v3/index.html). Não criar cor nova aqui. */
+:root{--papel:#eae6dd;--papel2:#fbf9f4;--grafite:#2b2b2e;--grafite2:#64625d;--laranja:#e8622c;--linha:rgba(43,43,46,.14);--ease:cubic-bezier(.32,.72,0,1);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --sombra:0 1px 0 rgba(43,43,46,.08),0 28px 56px -30px rgba(74,58,40,.55)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--papel2);color:var(--grafite);font:16px/1.6 var(--sans)}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+h1,h2,h3,p,figure,dl,dd,ol,ul{margin:0}
+ol,ul{padding:0;list-style:none}
+h1,h2,h3,.serif{font-family:var(--serif);font-weight:400}
+a:focus-visible,button:focus-visible{outline:2px solid var(--laranja);outline-offset:3px;border-radius:4px}
+
+/* Etiqueta: caixa alta pequena. Texto em grafite (o laranja dá 3,2:1 sobre papel e não passa); o laranja fica no marcador. */
+.etq{font-family:var(--sans);font-weight:400;font-size:11px;line-height:1.5;letter-spacing:.2em;text-transform:uppercase;color:var(--grafite2)}
+.etq.m::before{content:"";display:inline-block;width:6px;height:6px;margin-right:.9em;background:var(--laranja);vertical-align:.1em}
+.conf{background:none;color:inherit;box-shadow:inset 0 -2px 0 var(--laranja)}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pular{position:absolute;left:16px;top:-60px;background:var(--grafite);color:var(--papel2);padding:.6em 1em;border-radius:999px;z-index:5}
+.pular:focus{top:12px}
+
+.w{max-width:1240px;margin-inline:auto;padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right))}
+.pill{display:inline-flex;align-items:center;gap:.5em;min-height:44px;padding:.6em 1.1em;border-radius:999px;background:var(--papel);font-size:14px;white-space:nowrap;text-decoration:none;transition:transform .5s var(--ease)}
+.pill:active{transform:scale(.97)}
+.barra{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:max(16px,env(safe-area-inset-top)) 0}
+
+/* Abrir e voltar: a mesma subida de 24px e 520ms da página do trabalho no mundo. */
+main{animation:sobe .52s var(--ease) both}
+@keyframes sobe{from{opacity:0;transform:translateY(24px)}}
+body.saindo main{opacity:0;transform:translateY(12px);transition:opacity .26s var(--ease),transform .26s var(--ease)}
+
+section{padding-block:72px}
+h2{font-size:clamp(30px,4.6vw,52px);line-height:1.05;letter-spacing:-.01em;margin-top:14px;text-wrap:balance}
+h3{font-size:clamp(22px,2.4vw,27px);line-height:1.15;text-wrap:balance}
+.cab p:not(.etq){margin-top:18px;color:var(--grafite2);max-width:44ch}
+.dupla .w{display:grid;gap:36px}
+
+/* 1. Abertura */
+.abre{padding-block:28px 72px}
+.abre .w{display:grid;gap:44px}
+h1{font-size:clamp(64px,19vw,152px);line-height:.92;letter-spacing:-.025em;margin:10px 0 0 -.04em}
+.lead{font-family:var(--serif);font-size:clamp(21px,2.3vw,28px);line-height:1.3;margin-top:22px;max-width:26ch;text-wrap:pretty}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 24px;margin-top:36px;padding-top:22px;border-top:1px solid var(--linha)}
+.meta dd{margin-top:4px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.palco{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));width:100%;max-width:560px;justify-self:center}
+.palco img{grid-row:1;width:100%;border-radius:22px;box-shadow:var(--sombra)}
+.palco .frente{grid-column:1/8;z-index:1}
+.palco .fundo{grid-column:6/13;margin-top:16%}
+
+/* 2. Conceito */
+.bloco+.bloco{margin-top:36px}
+.bloco p{margin-top:8px;max-width:58ch}
+.faz{margin-top:12px}
+.faz li{padding:14px 0;border-top:1px solid var(--linha);max-width:62ch}
+.faz b{font-weight:600}
+
+/* 3. Decisões */
+.dec{counter-reset:d;margin-top:44px}
+.dec>li{counter-increment:d;display:grid;gap:14px;padding:32px 0;border-top:1px solid var(--linha)}
+.dec>li::before{content:counter(d,decimal-leading-zero);font:400 15px/1.9 var(--serif);color:var(--grafite2)}
+.dec p{margin-top:10px;max-width:52ch}
+.dec figure{margin-top:10px}
+.fig picture{display:block}
+.fig img{width:100%;border-radius:8px;background:#fff;box-shadow:var(--sombra)}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.par img{border-radius:14px}
+figcaption{margin-top:12px;font-size:13.5px;line-height:1.45;color:var(--grafite2)}
+figcaption .etq{display:block;margin-bottom:2px;color:var(--grafite)}
+.sis{margin-top:56px;padding-top:8px}
+.sis>div{display:grid;gap:8px;padding:20px 0;border-top:1px solid var(--linha)}
+.sis dd{max-width:60ch}
+.cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 14px}
+.cores i{display:block;height:44px;border-radius:6px;background:var(--c);box-shadow:0 1px 0 rgba(43,43,46,.1),0 10px 18px -12px rgba(74,58,40,.6);margin-bottom:8px}
+.cores li{font-size:12.5px;line-height:1.35}
+.cores span{display:block;color:var(--grafite2);font-variant-numeric:tabular-nums}
+
+/* 4. Galeria: grade em fluxo, a rolagem é da página */
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 16px;margin-top:40px}
+.gal li:nth-child(even){margin-top:40px}
+.gal a,.pr a{display:block;text-decoration:none;transition:transform .6s var(--ease)}
+.gal img{width:100%;border-radius:16px;box-shadow:var(--sombra)}
+
+/* 5. Figma: pranchas sobre a mesa */
+.figma{background:var(--papel)}
+.fases li{padding:18px 0;border-top:1px solid var(--linha)}
+.fases p{margin-top:6px;max-width:60ch}
+.pr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 16px;margin-top:56px}
+.pr .l,.pr .s6{grid-column:span 2}
+.pr figure{min-width:0}
+.pr img{width:100%;border-radius:6px;background:#fff;box-shadow:var(--sombra)}
+
+/* 6. Fecho */
+.fim{background:var(--grafite);color:var(--papel2);padding-block:80px max(56px,env(safe-area-inset-bottom))}
+.fim .etq{color:#cfcabf}
+.abrir{display:inline-flex;align-items:center;gap:.4em;min-height:48px;margin-top:14px;font-family:var(--serif);font-size:clamp(40px,8vw,104px);line-height:1;letter-spacing:-.02em;text-decoration:none}
+.abrir svg{flex:none;width:.78em;height:.78em;border-radius:50%;background:var(--laranja);padding:.2em;transition:transform .6s var(--ease)}
+.fim p{margin-top:18px;max-width:46ch;color:#cfcabf}
+.saidas{display:flex;flex-wrap:wrap;gap:12px;margin-top:56px;padding-top:28px;border-top:1px solid rgba(251,249,244,.18)}
+.saidas .pill{background:rgba(251,249,244,.1);color:var(--papel2)}
+.assina{margin-top:40px}
+
+@media (hover:hover){
+  .gal a:hover,.pr a:hover{transform:translateY(-4px)}
+  .abrir:hover svg{transform:translate(.06em,-.06em)}
+}
+@media (min-width:700px){
+  .gal{grid-template-columns:repeat(4,minmax(0,1fr));gap:56px 28px}
+  .gal li:nth-child(even){margin-top:56px}
+  .palco img{border-radius:26px}
+}
+@media (min-width:900px){
+  body{font-size:17px}
+  .w{padding-inline:48px}
+  section{padding-block:128px}
+  .abre{padding-block:40px 120px}
+  .abre .w{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:64px;align-items:end}
+  .palco{justify-self:end}
+  .dupla .w{grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:72px}
+  .dupla .cab{position:sticky;top:40px;align-self:start}
+  .dec>li{grid-template-columns:56px minmax(0,5fr) minmax(0,6fr);gap:48px;padding:52px 0}
+  .dec figure{margin-top:0}
+  .dec .larga{grid-column:2/-1;margin-top:8px}
+  .sis>div{grid-template-columns:160px minmax(0,1fr);gap:24px}
+  .pr{grid-template-columns:repeat(6,minmax(0,1fr));gap:64px 36px;align-items:start}
+  .pr .s2{grid-column:span 2}.pr .s3,.pr .l{grid-column:span 3}.pr .s6{grid-column:span 6}
+}
+@media (prefers-reduced-motion:reduce){main{animation:none}*{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="barra w">
+  <a class="pill" href="../../index.html" data-voltar>← Voltar ao mundo</a>
+  <span class="etq">Apps</span>
+</header>
+
+<main id="conteudo">
+
+<!-- 1. ABERTURA -->
+<section class="abre">
+  <div class="w">
+    <div>
+      <p class="etq m">Aplicativo · 2026</p>
+      <h1>Notecar</h1>
+      <p class="lead">O prontuário do carro. Plano de revisões, gastos e comprovantes de cada veículo num lugar só, sem planilha e sem caderno.</p>
+      <dl class="meta">
+        <div><dt class="etq">Ano</dt><dd>2026, em andamento</dd></div>
+        <div><dt class="etq">Papel</dt><dd>Dono e idealizador · UX, UI e design · QA</dd></div>
+        <div><dt class="etq">Plataforma</dt><dd>App web para celular, instalável (PWA)</dd></div>
+        <div><dt class="etq">No ar</dt><dd><a href="https://notecarkm.vercel.app/" target="_blank" rel="noopener">notecarkm.vercel.app</a> <mark class="conf">[CONFIRMAR: domínio definitivo]</mark></dd></div>
+      </dl>
+    </div>
+    <div class="palco">
+      <img class="frente" src="img/tela-inicio.webp" width="780" height="1688" alt="Tela de início do Notecar: o carro em destaque sobre fundo azul-escuro e, abaixo, o cartão claro com hodômetro, status das revisões e os próximos vencimentos." fetchpriority="high">
+      <img class="fundo" src="img/tela-historico.webp" width="780" height="1688" alt="Tela de histórico do Notecar: lista de serviços com valor, data, quilometragem e selo de procedência.">
+    </div>
+  </div>
+</section>
+
+<!-- 2. CONCEITO E UTILIDADE -->
+<section class="dupla" aria-labelledby="t2">
+  <div class="w">
+    <div class="cab">
+      <p class="etq m">02 · Conceito e utilidade</p>
+      <h2 id="t2">Um prontuário por veículo.</h2>
+    </div>
+    <div>
+      <div class="bloco">
+        <h3 class="etq">O problema</h3>
+        <p>Revisões, gastos e comprovantes de um carro costumam ficar espalhados em planilha e caderno. O Notecar junta tudo num prontuário por veículo, que diz o que vence, o que já foi feito e quanto custou. <mark class="conf">[CONFIRMAR: a história ou o dado que motivou o app]</mark></p>
+      </div>
+      <div class="bloco">
+        <h3 class="etq">Para quem</h3>
+        <p>Para todo dono de veículo, com um carro ou uma garagem inteira: cada carro carrega o seu prontuário. Rende mais para quem vive do carro, como o motorista de aplicativo, que roda muito e sente cada revisão atrasada no bolso. Uma versão para empresas, de gestão de frota, está em produção.</p>
+      </div>
+      <div class="bloco">
+        <h3 class="etq">O que faz</h3>
+        <ul class="faz">
+          <li><b>Plano de revisões.</b> Cada item vence por tempo ou por quilometragem, o que chegar primeiro.</li>
+          <li><b>Previsão pelo uso.</b> A quilometragem é projetada pelo quanto o carro roda; cada leitura do hodômetro corrige a previsão.</li>
+          <li><b>Histórico com comprovante.</b> Serviço, peças, mão de obra, oficina e fornecedor em cada registro.</li>
+          <li><b>Gastos.</b> Total do período, por mês e por quilômetro rodado.</li>
+          <li><b>Menos digitação.</b> O hodômetro entra pela foto do painel e o cadastro, pelo documento do veículo (CRLV-e).</li>
+          <li><b>Dossiê e venda.</b> Exporta planilha e dossiê em PDF. Na venda, o prontuário passa ao comprador, com aceite.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. PAPEL E DECISÕES -->
+<section aria-labelledby="t3">
+  <div class="w">
+    <div class="cab">
+      <p class="etq m">03 · Papel e decisões</p>
+      <h2 id="t3">Cinco decisões, cada uma com o seu motivo.</h2>
+      <p>Projeto meu, da ideia ao teste: idealizei o produto, desenhei a experiência e a interface e fiz o controle de qualidade de cada entrega.</p>
+    </div>
+    <ol class="dec">
+        <li>
+          <div>
+            <h3>Todo dado diz de onde veio.</h3>
+            <p>Cada informação do prontuário carrega um selo de procedência: oficial da fabricante, comprovado, informado pelo proprietário, estimativa ou sem informação. Só o oficial tem forma sólida; a estimativa é tracejada. Nenhum número que o app estimou pode parecer que saiu do manual.</p>
+          </div>
+          <figure class="fig larga">
+            <picture>
+              <source media="(min-width:700px)" srcset="img/detalhe-selos.webp" width="1300" height="160">
+              <img src="img/detalhe-selos-m.webp" width="568" height="460" loading="lazy" decoding="async" alt="Os cinco selos de procedência: oficial, em forma sólida azul-escura; comprovado e informado, em pílula tingida; estimativa e sem info, em contorno tracejado.">
+            </picture>
+            <figcaption>Os cinco selos, na página de fundamentos do Figma.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <div>
+            <h3>Sem informação é cinza, não alerta.</h3>
+            <p>Item sem histórico não conta como atrasado. Pintar de vermelho o que o app não sabe é falso, e ensina o dono a ignorar alerta.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Saúde por contagem, nunca por nota.</h3>
+            <p>O cartão do início mostra quantos itens estão atrasados, próximos, em dia e sem informação. Um percentual único só seria honesto com peso por item, porque correia dentada não pesa o mesmo que filtro de ar, e o app não tem esses pesos.</p>
+          </div>
+          <figure class="fig">
+            <img src="img/detalhe-saude.webp" width="1170" height="579" loading="lazy" decoding="async" alt="Cartão de leitura do início: 2 atrasadas, 1 próxima, 1 em dia, 1 sem info; hodômetro em 11.300 km e selo vencido.">
+            <figcaption>Recorte da tela de início, no app.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <div>
+            <h3>O carro no escuro, os dados no claro.</h3>
+            <p>Cada tela se divide em dois mundos: o topo azul-profundo é do carro; a folha clara que sobe por cima é dos dados. A sobreposição dá profundidade sem sombra falsa. O que flutua é macio, com raio de 24; o que se opera é curto, com raio de 10.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Aba é lugar, pilha é tarefa.</h3>
+            <p>Histórico, Gastos e Ajustes são lugares: a barra de navegação fica à vista e a tela não tem botão de fechar. Lançar, editar e cadastrar são tarefas: a barra some e entram o voltar e a barra de ação, porque trocar de aba no meio de um lançamento perderia o que foi digitado.</p>
+          </div>
+          <figure>
+            <div class="par">
+              <img src="img/tela-historico.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Histórico, uma tela de aba: a barra de navegação continua embaixo.">
+              <img src="img/tela-registro.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Novo registro, uma tela de pilha: botão de voltar no topo e barra de ação embaixo, com descartar e salvar.">
+            </div>
+            <figcaption>À esquerda, aba. À direita, pilha.</figcaption>
+          </figure>
+        </li>
+      </ol>
+
+      <dl class="sis">
+        <div>
+          <dt class="etq">Cor</dt>
+          <dd>
+            <ul class="cores">
+              <li><i style="--c:#102A43"></i>Deep Space Blue<span>#102A43</span></li>
+              <li><i style="--c:#F4F7F8"></i>Platinum<span>#F4F7F8</span></li>
+              <li><i style="--c:#34434E"></i>Charcoal Blue<span>#34434E</span></li>
+              <li><i style="--c:#0B9EA5"></i>Dark Cyan<span>#0B9EA5</span></li>
+              <li><i style="--c:#80CBCF"></i>Pearl Aqua<span>#80CBCF</span></li>
+              <li><i style="--c:#E8503A"></i>Laranja<span>#E8503A</span></li>
+              <li><i style="--c:#E9A63A"></i>Honey Bronze<span>#E9A63A</span></li>
+            </ul>
+          </dd>
+        </div>
+        <div><dt class="etq">Tipografia</dt><dd>Glory nos títulos e no texto editorial. Inter nos dados e nos números.</dd></div>
+        <div><dt class="etq">Forma</dt><dd>Espaçamento em passos de 8. Elevação sempre com duas sombras: a curta cola o objeto na superfície, a longa o levanta. Vidro só onde há imagem atrás.</dd></div>
+        <div><dt class="etq">Movimento</dt><dd>Uma curva só e três tempos: 120 ms para o toque, 180 ms para mudança de estado, 260 ms para o que entra na tela. Forte na composição, leve no movimento.</dd></div>
+      </dl>
+  </div>
+</section>
+
+<!-- 4. GALERIA -->
+<section aria-labelledby="t4">
+  <div class="w">
+    <div class="cab">
+      <p class="etq m">04 · Telas reais</p>
+      <h2 id="t4">O app, como está no ar.</h2>
+      <p>Capturas do modo demonstração, com dados de exemplo. Cada tela abre em tamanho real.</p>
+    </div>
+    <ol class="gal">
+      <li><figure><a href="img/tela-abertura.webp" target="_blank" rel="noopener"><img src="img/tela-abertura.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Abertura: logo Notecar, a frase O prontuário do seu carro e os botões entrar, criar minha conta e ver a demonstração."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">01 · Abertura</span>Entrar, criar conta ou ver a demonstração.</figcaption></figure></li>
+      <li><figure><a href="img/tela-inicio.webp" target="_blank" rel="noopener"><img src="img/tela-inicio.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Início: o carro no topo, cartão com hodômetro e status, e a faixa O que vem por aí."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">02 · Início</span>O carro no topo; hodômetro, status e o que vem por aí.</figcaption></figure></li>
+      <li><figure><a href="img/tela-adicionar.webp" target="_blank" rel="noopener"><img src="img/tela-adicionar.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Folha Adicionar aberta sobre o início, com as opções novo registro e minha garagem."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">03 · Adicionar</span>A folha que sobe pelo botão de mais.</figcaption></figure></li>
+      <li><figure><a href="img/tela-registro.webp" target="_blank" rel="noopener"><img src="img/tela-registro.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Novo registro: abas revisão, ocorrência e combustível; campos de data, hodômetro, serviço, oficina e valores."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">04 · Novo registro</span>Revisão, ocorrência ou combustível; hodômetro pela foto.</figcaption></figure></li>
+      <li><figure><a href="img/tela-historico.webp" target="_blank" rel="noopener"><img src="img/tela-historico.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Histórico: filtros por tipo e quatro lançamentos com valor, data, quilometragem e selo."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">05 · Histórico</span>Lançamentos com filtro e selo de procedência.</figcaption></figure></li>
+      <li><figure><a href="img/tela-servico.webp" target="_blank" rel="noopener"><img src="img/tela-servico.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Detalhe do serviço Óleo e filtros: valor total, mão de obra, peças, oficina e fornecedor; ações editar, duplicar e excluir."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">06 · Detalhe do serviço</span>Valor total, mão de obra, peças, oficina e fornecedor.</figcaption></figure></li>
+      <li><figure><a href="img/tela-gastos.webp" target="_blank" rel="noopener"><img src="img/tela-gastos.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Gastos: seletor de período, total, média por mês e por quilômetro rodado, e a divisão entre combustível, revisões e ocorrências."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">07 · Gastos</span>Período, total, por mês e por quilômetro rodado.</figcaption></figure></li>
+      <li><figure><a href="img/tela-avisos.webp" target="_blank" rel="noopener"><img src="img/tela-avisos.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Avisos: lista do que venceu, com a data, e um item sem informação."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">08 · Avisos</span>O que venceu e o que falta informar.</figcaption></figure></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 5. POR DENTRO DO FIGMA -->
+<section class="figma" aria-labelledby="t5">
+  <div class="dupla">
+    <div class="w">
+      <div class="cab">
+        <p class="etq m">05 · Por dentro do Figma</p>
+        <h2 id="t5">O arquivo, mapeado a partir do código.</h2>
+        <p>O Figma veio depois do app. Os valores saem do código; onde código e documento discordam, o código manda e a divergência fica anotada.</p>
+      </div>
+      <ol class="fases">
+        <li><h3 class="etq">Fase 1 · Fundamentos</h3><p>Cor, tipografia, espaçamento e efeitos viram variáveis e estilos. As cores vêm em duas camadas, semânticas e primitivas, e o contraste de cada par é medido.</p></li>
+        <li><h3 class="etq">Fase 2 · Ícones e componentes</h3><p>Cada componente tem bloco, documentação e variantes: anatomia numerada, tabela Figma × código, estados e faça e não faça. Vira componente o que aparece em três telas ou mais.</p></li>
+        <li><h3 class="etq">Fase 3 · Fluxos e capa</h3><p>Uma seção por fluxo, com telas inteiras em 393 × 852, notas numeradas, desvios e ordem de foco. Quatro fluxos prontos: entrada e conta, primeiro veículo, início e abas, lançar registro.</p></li>
+      </ol>
+    </div>
+  </div>
+  <div class="w">
+    <div class="pr">
+      <figure class="s3 l"><a href="img/figma-capa.webp" target="_blank" rel="noopener"><img src="img/figma-capa.webp" width="1440" height="1140" loading="lazy" decoding="async" alt="Capa do arquivo Notecar · App no Figma, com a logo e o índice das páginas."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">Prancha 01 · Capa</span>O índice: fundamentos, ícones, cinco páginas de componentes e fluxos.</figcaption></figure>
+      <figure class="s3"><a href="img/figma-cores.webp" target="_blank" rel="noopener"><img src="img/figma-cores.webp" width="1560" height="2080" loading="lazy" decoding="async" alt="Página Fundamentos: amostras das cores semânticas e das cores primitivas, cada uma com nome e valor."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">Prancha 02 · Cores</span>Semânticas em cima, primitivas embaixo. O componente usa o papel da cor, não o hex.</figcaption></figure>
+      <figure class="s3"><a href="img/figma-tipografia.webp" target="_blank" rel="noopener"><img src="img/figma-tipografia.webp" width="1560" height="1800" loading="lazy" decoding="async" alt="Página Fundamentos: estilos de texto listados por papel, com fonte, tamanho, peso e amostra."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">Prancha 03 · Tipografia</span>Um estilo por papel, com o valor exato do código.</figcaption></figure>
+      <figure class="s3"><a href="img/figma-acessibilidade.webp" target="_blank" rel="noopener"><img src="img/figma-acessibilidade.webp" width="1560" height="1534" loading="lazy" decoding="async" alt="Página Fundamentos: tabela de contraste de cada par de texto e fundo, com a razão medida e a nota AA ou abaixo de AA."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">Prancha 04 · Acessibilidade</span>Contraste medido par a par, inclusive o que ficou abaixo do mínimo.</figcaption></figure>
+      <figure class="s3 l"><a href="img/figma-componente-selo.webp" target="_blank" rel="noopener"><img src="img/figma-componente-selo.webp" width="1204" height="927" loading="lazy" decoding="async" alt="Documentação do componente Selo: anatomia numerada, tabela de propriedades entre Figma e código, os cinco estados e o quadro faça e não faça."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">Prancha 05 · Componente Selo</span>Anatomia, propriedades Figma × código, estados, faça e não faça.</figcaption></figure>
+      <figure class="s3 l"><a href="img/figma-componente-barra.webp" target="_blank" rel="noopener"><img src="img/figma-componente-barra.webp" width="1904" height="1480" loading="lazy" decoding="async" alt="Página Componentes · Navegação: documentação da barra de navegação, com anatomia, propriedades e os estados de cada aba."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">Prancha 06 · Barra de navegação</span>Página Componentes · Navegação: a barra com uma aba ativa por vez.</figcaption></figure>
+      <figure class="s6"><a href="img/figma-fluxo-1.webp" target="_blank" rel="noopener"><img src="img/figma-fluxo-1.webp" width="2800" height="2177" loading="lazy" decoding="async" alt="Seção do Fluxo 1, entrada e conta: cinco telas em linha, com notas amarelas ao lado de cada uma e dois desvios abaixo."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">Prancha 07 · Fluxo 1 → Entrada e conta</span>A seção inteira: cinco telas, as notas ao lado e os dois desvios embaixo.</figcaption></figure>
+      <figure class="s2"><a href="img/figma-fluxo-3.webp" target="_blank" rel="noopener"><img src="img/figma-fluxo-3.webp" width="2000" height="3241" loading="lazy" decoding="async" alt="Seção do Fluxo 3, início e abas: quatro telas com notas e um desvio."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">Prancha 08 · Fluxo 3 → Início e abas</span>Início, Histórico, Gastos e Ajustes, e o desvio do carro em dia.</figcaption></figure>
+      <figure class="s2"><a href="img/figma-fluxo-4.webp" target="_blank" rel="noopener"><img src="img/figma-fluxo-4.webp" width="2400" height="2809" loading="lazy" decoding="async" alt="Seção do Fluxo 4, lançar registro: telas principais em cima e três grupos de desvios abaixo."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">Prancha 09 · Fluxo 4 → Lançar registro</span>Do início à confirmação, com os desvios: leitura do hodômetro, editar e duplicar, detalhe.</figcaption></figure>
+      <figure class="s2"><a href="img/figma-tela-anotada.webp" target="_blank" rel="noopener"><img src="img/figma-tela-anotada.webp" width="809" height="1500" loading="lazy" decoding="async" alt="Tela de início no Figma com marcas numeradas sobre os elementos e a coluna de notas correspondente ao lado."><span class="so-leitor">Abre a imagem em nova aba</span></a><figcaption><span class="etq">Prancha 10 · Tela anotada</span>Marca numerada na tela, nota com o mesmo número ao lado.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- 6. FECHO -->
+<footer class="fim">
+  <div class="w">
+    <p class="etq m">06 · No ar</p>
+    <a class="abrir" href="https://notecarkm.vercel.app/" target="_blank" rel="noopener">Abrir o Notecar
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+    </a>
+    <p>A demonstração abre o app inteiro com um carro de exemplo, sem conta.</p>
+    <p>O mesmo sistema visual segue no Notecar Frotas, gestão de frota para prefeitura ou empresa, em desenvolvimento.</p>
+    <nav class="saidas" aria-label="Sair deste trabalho">
+      <a class="pill" href="../../index.html">Próximo trabalho · CoachOS <mark class="conf">[CONFIRMAR: ordem]</mark></a>
+      <a class="pill" href="../../index.html" data-voltar>← Voltar ao mundo</a>
+    </nav>
+    <p class="etq assina">Beto Alvim · Portfólio</p>
+  </div>
+</footer>
+
+<script>
+/* Voltar: sozinho, sai com a mesma curva e vai para o mundo; embutido (iframe do mundo), só avisa o pai. */
+const mundo = document.querySelector('[data-voltar]').href;
+const sair = e => {
+  e?.preventDefault();
+  if (parent !== window) return parent.postMessage('caso:voltar', '*');
+  document.body.classList.add('saindo');
+  setTimeout(() => { location.href = mundo; }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 260);
+};
+document.querySelectorAll('[data-voltar]').forEach(a => a.addEventListener('click', sair));
+addEventListener('keydown', e => { if (e.key === 'Escape') sair(); });
+addEventListener('pageshow', () => document.body.classList.remove('saindo'));
+</script>
+</body>
+</html>
