@@ -21,7 +21,7 @@
   --interface:"Raleway",system-ui,sans-serif;
   --mao:"Solitreo","Segoe Script",cursive;
   --ease:cubic-bezier(.2,.8,.2,1);
-  --margem:clamp(16px,4.2vw,56px);
+  --margem:max(clamp(16px,4.2vw,56px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
   /* o livro que folheia (../comum/livro.css): mesma pele da peça aberta */
   --livro-fundo:#001123; --livro-tinta:#ffefc4; --livro-acento:#b8fe15; --livro-fonte:"Raleway",system-ui,sans-serif;
@@ -185,10 +185,25 @@ body:not([data-nivel="parede"]) #menu{display:none}
 #segue{position:fixed;left:0;top:0;margin:-38px 0 0 -38px;z-index:30;pointer-events:none;opacity:0;transition:opacity .2s;will-change:transform}
 #segue.on{opacity:1}
 @media (hover:hover) and (pointer:fine){
-  #abrir{opacity:0;pointer-events:none}
+  #abrir{opacity:0;pointer-events:none;left:auto;right:var(--margem);margin-left:0}
   #abrir:focus-visible{opacity:1}
 }
+@media (max-width:899px){ .g-dica{left:0;right:0;max-width:none;text-align:center} }   /* janela estreita: a dica no canto bateria na legenda; vai para o meio, e o app.js conta com ela */
 @media (hover:none),(pointer:coarse){ .g-dica{left:0;right:0;max-width:none;text-align:center;bottom:calc(var(--sab) + 110px)} }
+/* tela baixa: o app.js (Gal.medir) tira primeiro o nome do tópico, depois a dica, para a placa não encolher demais */
+#galeria.sem-nome .g-cab,#galeria.sem-dica .g-dica{display:none}
+/* celular deitado: sobra largura e falta altura. Cabeçalho numa linha só, legenda numa linha, botão no canto, sem dica */
+@media (max-height:480px) and (orientation:landscape){
+  #cabeca{flex-wrap:nowrap;padding-bottom:6px}
+  #marca a{min-height:44px}
+  #trilha{flex:0 1 auto}
+  .legenda{display:flex;justify-content:center;align-items:baseline;gap:12px;padding:0 calc(var(--margem) + 84px);white-space:nowrap}
+  .legenda .conta{flex:none}
+  .legenda h2{font-size:18px;max-width:none;text-wrap:nowrap}   /* text-wrap:balance da regra geral voltaria a quebrar a linha */
+  .legenda h2,.legenda .sub{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .g-dica{display:none}
+  #abrir{left:auto;right:var(--margem);margin-left:0;width:60px;height:60px;bottom:calc(var(--sab) + 12px)}
+}
 
 /* ---------- página da peça: mesma disposição do protótipo anterior, pele de parede */
 #peca{position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:linear-gradient(rgba(0,17,35,.6),rgba(0,17,35,.6)),url(img/grao.png),var(--chao);opacity:0;transition:opacity .32s ease-out}

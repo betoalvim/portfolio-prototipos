@@ -733,7 +733,7 @@ document.addEventListener('click', e => { if (!el.menu.contains(e.target)) fecha
 const Gal = (() => {
   const raiz = $('#galeria'), cv = $('#galeria canvas'), fant = $('#galeria .fantasma'), semGL = $('#galeria .sem-gl');
   const leg = { caixa: $('#galeria .legenda'), conta: $('#galeria .conta'), t: $('#galeria h2'), sub: $('#galeria .sub') };
-  const cab = { selo: $('#galeria .g-cab .selo'), nome: $('#galeria .g-cab b') };
+  const cab = { caixa: $('#galeria .g-cab'), selo: $('#galeria .g-cab .selo'), nome: $('#galeria .g-cab b') }, dica = $('#galeria .g-dica');
   const btn = $('#abrir'), segue = $('#segue');
   const st = { ativo: false, catI: 0, x: 0, v: 0, bojo: 0, split: 0, intro: 0, introAlvo: 0, alvoFixo: null, arr: null, idx: -1, escala: 1, escalaMax: 1, gl: false, quadros: 0, texturas: 0 };
   S.galeria = st;
@@ -840,10 +840,31 @@ void main(){
     const dpr = Math.min(devicePixelRatio || 1, 2);
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
-    sw = Math.min(W * .64, H * .4); sh = sw * 1.25; esp = sw * 1.12;
+    // Orçamento vertical MEDIDO, de cima para baixo: cabeçalho, [nome do tópico], placa, legenda, [dica], botão.
+    // Sem medir, a tela baixa (celular com as barras do navegador) encavalava tudo. Quando a placa ideal não cabe, sai primeiro
+    // o nome do tópico (a trilha do cabeçalho já diz qual é), depois a dica; a placa encolhe só com o que sobrar.
+    const sh0 = Math.min(W * .64, Math.max(H * .4, 190)) * 1.25;   // 190: no celular deitado 40% da altura daria uma placa de selo
+    let topo = (G.cab || 110) + 34, chao = H - 150, hLeg = 80;
+    if (!raiz.hidden && itens.length) {
+      // a legenda mais alta do tópico, medida peça a peça (o texto mais longo em letras nem sempre é o que mais quebra linha)
+      hLeg = 0;
+      for (const it of itens) { leg.t.textContent = it.t; leg.sub.textContent = sub(it); hLeg = Math.max(hLeg, leg.caixa.offsetHeight); }
+      st.idx = -1; legenda();
+      // só conta o que está visível e no meio da tela (no computador a dica fica no canto e o botão some)
+      const noMeio = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return cs.display !== 'none' && cs.opacity !== '0' && r.left < W * .7 && r.right > W * .3 ? r.top : H; };
+      for (const n of [0, 1, 2]) {
+        raiz.classList.toggle('sem-nome', n > 0); raiz.classList.toggle('sem-dica', n > 1);
+        topo = n ? (G.cab || 110) + 6 : cab.caixa.getBoundingClientRect().bottom + 10;
+        chao = Math.min(H - 10, noMeio(dica), noMeio(btn)) - 14;          // onde a legenda tem de acabar
+        if (chao - hLeg - 22 - topo >= sh0 * .86) break;
+      }
+    }
+    const faixa = chao - hLeg - 22 - topo, meio = topo + faixa / 2;
+    sh = clamp(faixa, 96, sh0); sw = sh / 1.25; esp = sw * 1.12;
     passo = M.gal.passo[W < 700 ? 0 : 1] * RAD; R = esp / passo; sig = esp * .78;
-    cyS = ((G.cab || 110) + 34 + H - (TOQUE ? 190 : 150)) / 2 - H / 2;    // a faixa fica entre o cabeçalho (com o nome do tópico) e a legenda
-    leg.caixa.style.top = Math.round(H / 2 + cyS + sh / 2 + 26) + 'px';
+    cyS = meio - H / 2;
+    leg.caixa.style.top = Math.round(meio + sh / 2 + 22) + 'px';
+    st.caixas = { topo, chao, faixa, sw, sh, hLeg, legTopo: Math.round(meio + sh / 2 + 22) };   // para o teste
     fant.style.top = Math.round(H / 2 + cyS) + 'px';
     if (gl) { gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uSig, sig); gl.uniform1f(u.uCy, cyS); }
     segW = fant.firstElementChild ? fant.firstElementChild.offsetWidth : 1;
@@ -883,12 +904,13 @@ void main(){
     poda();
   }
 
+  const sub = it => [it.cli, it.proj, it.a, it.fmt].filter(Boolean).join(' · ');
   function legenda() {
     const n = itens.length, i = mod(Math.round(st.x), n);
     if (i === st.idx) return;
     st.idx = i;
     const it = itens[i];
-    leg.conta.textContent = `${pad(i + 1)} / ${pad(n)}`; leg.t.textContent = it.t; leg.sub.textContent = [it.cli, it.proj, it.a, it.fmt].filter(Boolean).join(' · ');
+    leg.conta.textContent = `${pad(i + 1)} / ${pad(n)}`; leg.t.textContent = it.t; leg.sub.textContent = sub(it);
     btn.setAttribute('aria-label', 'Abrir: ' + it.t);
   }
 
@@ -1011,6 +1033,8 @@ void main(){
     st.alvoFixo = null; st.v = clamp(st.v + clamp(d, -160, 160) * M.gal.roda, -14, 14);
   }, { passive: false });
   btn.addEventListener('click', abrePeca);
+  // a legenda é medida com a fonte que estiver na mão; quando a fonte do título chega, as linhas mudam: mede de novo
+  document.fonts?.addEventListener?.('loadingdone', () => { if (st.ativo) medir(); });
   $('#galeria .g-dica').textContent = TOQUE ? 'arraste, arremesse, toque para abrir' : 'arraste, role ou use as setas';
 
   try { initGL(); } catch (err) { console.error('WebGL da galeria falhou:', err); gl = null; }
