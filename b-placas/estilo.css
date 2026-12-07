@@ -265,6 +265,9 @@ body[data-nivel="peca"] #galeria.viva,body[data-nivel="peca"] #folha.viva{opacit
    O slide tem a largura do quadro e a altura sai da proporção da peça: nenhuma altura travada, nada cortado. Setas só com mouse;
    no toque é o arrasto. Contador e bolinhas leem a rolagem */
 .prova{position:relative}
+.prova .trilho{position:relative}
+.prova video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.prova.voa video,#peca.troca .prova video{visibility:hidden}
 .quadro{position:relative}
 .prova.car{width:min(100%,420px,calc(58vh*var(--ar,1) + 22px))}
 .prova.car .trilho{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}

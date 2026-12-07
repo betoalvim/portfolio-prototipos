@@ -48,8 +48,8 @@ window.Conteudo = (() => {
   // sinal de cada cliente (chave "tópico/cliente" vence "cliente"): os mesmos da b-placas, para os dois conceitos falarem a mesma língua
   const SINAL = {
     'Artplan': 'livreto', 'editorial/Senado Federal': 'jornal', 'redes/Senado Federal': 'balaoestrela', 'Eletrobras': 'torre', 'FNP': 'cidade',
-    'Agnello Pacheco': 'pilha', 'AGECEF': 'cerquilha', 'Duoo Forneria': 'garfo', 'Dudu Ricci': 'camiseta', '+Qpalavras': 'flamula',
-    'FC Arquitetura': 'planta', 'Bruno e Leandro': 'disco', 'Pedro, Paulo e Matheus': 'notas', 'MEB': 'podio', 'Carrasco CrossFit': 'halter',
+    'Agnelo Pacheco': 'pilha', 'AGECEF': 'cerquilha', 'Duoo Forneria': 'garfo', 'Dudu Ricci': 'camiseta', '+Qpalavras': 'flamula',
+    'FC Arquitetura': 'planta', 'Bruno e Leandro': 'disco', 'Pedro, Paulo e Matheus': 'notas', 'MEB': 'podio', 'Carrasco Games': 'halter',
     'AlvSports': 'raquete', 'Iate Clube de Brasília': 'medalha', 'Notecar': 'velocimetro', 'MediQia': 'capsula',
     'CoachOS': 'prancheta', 'OXO': 'velha', 'TPM': 'ciclo', 'Gift': 'presente', 'Camila Siqueira': 'livreto',
     // clientes de 07/12/2026: sinais já desenhados (os de enfeite da b-placas), escolhidos aqui. Falta alinhar com a b-placas
@@ -61,14 +61,15 @@ window.Conteudo = (() => {
     'Artplan/CCBB': 'Diagramação dos livretos mensais de programação do CCBB (Rio, São Paulo e Brasília). Trabalho da ONIS para a Artplan.',
     'Artplan/Porto de Galinhas': 'Adaptação dos anúncios de turismo para cada país e idioma. Trabalho da ONIS para a Artplan.',
     'Senado Federal/Jornal do Senado': 'Diagramação do Jornal do Senado.',
-    'Senado Federal/Jovem Senador': 'Posts de Instagram e peças do programa Jovem Senador.',
+    'Senado Federal/Jovem Senador': 'Posts de Instagram, stories animados e peças do programa Jovem Senador.',
+    'Câmara dos Deputados/Bosque dos Constituintes': 'Apresentação interativa do Bosque dos Constituintes, feita na Câmara em 2010: telas e animação da marca.',
     'Eletrobras': 'Diagramação do Relatório Anual e do livro de 40 anos da Eletronorte, mais banners. Cliente da ONIS.',
     'FNP': 'Revista, livro e boletins informativos da Frente Nacional de Prefeitos.',
-    'Agnello Pacheco': 'Diagramação de publicações para a agência Agnello Pacheco.',
+    'Agnelo Pacheco': 'Diagramação de publicações para a agência Agnelo Pacheco.',
     'AGECEF': 'Peças digitais e impressas. Cliente da ONIS.',
     'Duoo Forneria': 'Logo, mídias sociais, cardápio, panfleto, site e peças gráficas. Cliente da ONIS.',
     'FC Arquitetura': 'Esboços de página do site. Cliente da ONIS.',
-    'Carrasco CrossFit': 'Projeto de patrocínio do Carrasco Games, evento de crossfit criado pela ONIS.',
+    'Carrasco Games': 'Projeto de patrocínio do Carrasco Games, evento de crossfit criado pela ONIS.',
     'Notecar': 'Projeto autoral: ideia, conceito, UX, UI, design e testes.',
     'MediQia': 'Projeto autoral: ideia, conceito, UX, UI e design.',
     'OXO': 'Projeto autoral: ideia, conceito, UX, UI e design.',
@@ -285,7 +286,10 @@ window.Conteudo = (() => {
     const ficha = [[c.meu ? rotMeu(p) : 'Cliente', p.cli], ['Projeto', p.proj], ['Ano', p.a], ['Formato', p.fmt], ['Tópico', t.nome], ['Manual de identidade visual', man && L ? `${L.n} páginas` : '']].filter(x => x[1]);
     const fig = (f, i) => { const [w, h] = dim(f.ar, 1200), capa = i === 0,
       dentro = `<img src="img/${f.img}.webp" width="${w}" height="${h}" alt="${esc(p.t)}${f.leg ? ', ' + esc(f.leg) : ''}"${i ? ' loading="lazy"' : ''} decoding="async" style="max-height:${f.ar < .8 ? '92vh' : 'none'}">${moldura(p.i * 5 + i)}`;
-      return `<figure${capa ? ' class="capa"' : ''}>` + (capa && L
+      // peça em vídeo (motion graphic): o tocador do navegador no lugar da imagem; o quadro de capa é a imagem da peça
+      return `<figure${capa ? ' class="capa"' : ''}>` + (capa && p.video
+        ? `<div class="qd vd"><video controls playsinline preload="none" poster="img/${f.img}.webp" width="${w}" height="${h}" aria-label="Vídeo: ${esc(p.t)}" style="max-height:${f.ar < .8 ? '92vh' : 'none'}"><source src="../comum/video/${p.video}.mp4" type="video/mp4"></video>${moldura(p.i * 5 + i)}</div>`
+        : capa && L
         ? `<button type="button" class="qd abre"${dl} aria-label="Folhear ${man ? 'o manual de identidade visual de ' : ''}${esc(p.t)}, ${L.n} páginas">${dentro}<span class="tag" aria-hidden="true">${man ? 'manual' : 'folhear'} →</span></button>`
         : `<a class="qd" href="img/${f.img}.webp" target="_blank" rel="noopener" aria-label="Abrir a imagem ${i + 1} em tamanho real">${dentro}</a>`) +
         (capa ? rodape(f.leg) : f.leg ? `<figcaption>${esc(f.leg)}</figcaption>` : '') + `</figure>`; };
