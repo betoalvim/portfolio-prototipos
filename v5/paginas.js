@@ -47,7 +47,7 @@ window.Conteudo = (() => {
   });
   // sinal de cada cliente (chave "tópico/cliente" vence "cliente"): os mesmos da b-placas, para os dois conceitos falarem a mesma língua
   const SINAL = {
-    'Artplan': 'livreto', 'editorial/Senado Federal': 'jornal', 'redes/Senado Federal': 'balaoestrela', 'Eletrobras': 'torre', 'FNP': 'cidade',
+    'Artplan': 'livreto', 'editorial/Senado Federal': 'jornal', 'redes/Senado Federal': 'balaoestrela', 'NBS': 'torre', 'FNP': 'cidade',
     'Agnelo Pacheco': 'pilha', 'AGECEF': 'cerquilha', 'Duoo Forneria': 'garfo', 'Dudu Ricci': 'camiseta', '+Qpalavras': 'flamula',
     'FC Arquitetura': 'planta', 'Bruno e Leandro': 'disco', 'Pedro, Paulo e Matheus': 'notas', 'MEB': 'podio', 'Carrasco Games': 'halter',
     'AlvSports': 'raquete', 'Iate Clube de Brasília': 'medalha', 'Notecar': 'velocimetro', 'MediQia': 'capsula',
@@ -57,26 +57,7 @@ window.Conteudo = (() => {
     'JL Rodrigues & Consultores Associados': 'colchete', 'Porão do Rock': 'antena', 'Revista Questão': 'olho', 'Sinduscon-DF': 'casa', 'Taty Joalheiros': 'elo',
   };
   // o que o Beto fez (chave "cliente/projeto" vence "cliente"). Textos já conferidos na b-placas; nada inventado aqui
-  const FIZ = {
-    'Artplan/CCBB': 'Diagramação dos livretos mensais de programação do CCBB (Rio, São Paulo e Brasília). Trabalho da ONIS para a Artplan.',
-    'Artplan/Porto de Galinhas': 'Adaptação dos anúncios de turismo para cada país e idioma. Trabalho da ONIS para a Artplan.',
-    'Senado Federal/Jornal do Senado': 'Diagramação do Jornal do Senado.',
-    'Senado Federal/Jovem Senador': 'Posts de Instagram, stories animados e peças do programa Jovem Senador.',
-    'Câmara dos Deputados/Bosque dos Constituintes': 'Apresentação interativa do Bosque dos Constituintes, feita na Câmara em 2010: telas e animação da marca.',
-    'Eletrobras': 'Diagramação do Relatório Anual e do livro de 40 anos da Eletronorte, mais banners. Cliente da ONIS.',
-    'FNP': 'Revista, livro e boletins informativos da Frente Nacional de Prefeitos.',
-    'Agnelo Pacheco': 'Diagramação de publicações para a agência Agnelo Pacheco.',
-    'AGECEF': 'Peças digitais e impressas. Cliente da ONIS.',
-    'Duoo Forneria': 'Logo, mídias sociais, cardápio, panfleto, site e peças gráficas. Cliente da ONIS.',
-    'FC Arquitetura': 'Esboços de página do site. Cliente da ONIS.',
-    'Carrasco Games': 'Projeto de patrocínio do Carrasco Games, evento de crossfit criado pela ONIS.',
-    'Notecar': 'Projeto autoral: ideia, conceito, UX, UI, design e testes.',
-    'MediQia': 'Projeto autoral: ideia, conceito, UX, UI e design.',
-    'OXO': 'Projeto autoral: ideia, conceito, UX, UI e design.',
-    'Gift': 'UX e UI do aplicativo: navegação, interação e design das telas, para deixar o uso mais intuitivo. A ideia do produto é do cliente.',
-    'Onis Publicidade': 'Marca própria: a ONIS é a agência do Beto.',
-    'ALV': 'Marca própria. As letras foram desenhadas; não vêm de fonte pronta.',
-  };
+  const FIZ = window.FIZ || {};   // textos em ../comum/fiz.js, iguais nos dois protótipos
   const SEM_TELA = ['CoachOS', 'OXO', 'TPM', 'Gift'];     // apps sem tela escolhida ainda: o ponto existe, a peça não se inventa
   const CASO = { Notecar: '../caso/notecar/index.html' };  // case pronto (segue caso/MODELO.md)
 

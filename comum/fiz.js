@@ -1,0 +1,38 @@
+/* «O que o Beto fez»: um texto por cliente (ou cliente/projeto), igual nos dois protótipos (b-placas e v5).
+   Chave "Cliente/Projeto" vale antes de "Cliente". Cliente sem texto aparece como «a descrever».
+   Textos ditados pelo Beto em 07/12/2026 e 08/12/2026. Não inventar papel: na dúvida, perguntar a ele. */
+window.FIZ = {
+  'Artplan/CCBB': 'Diagramação dos livretos mensais de programação do CCBB (Rio, São Paulo e Brasília). Trabalho da ONIS para a Artplan.',
+  'Artplan/Porto de Galinhas': 'Adaptação dos anúncios de turismo para cada país e idioma. Trabalho da ONIS para a Artplan.',
+  'Senado Federal/Jornal do Senado': 'Diagramação do Jornal do Senado.',
+  'Senado Federal/Jovem Senador': 'Posts de Instagram, stories animados e peças do programa Jovem Senador.',
+  'Câmara dos Deputados/Bosque dos Constituintes': 'Apresentação interativa do Bosque dos Constituintes, feita na Câmara em 2010: telas e animação da marca.',
+  // NBS: a Quê Comunicação virou NBS, mesmo grupo (Beto, 08/12/2026). Eletronorte era cliente dela
+  'NBS/Eletronorte': 'Diagramação do Relatório Anual da Eletrobras e do livro de 40 anos da Eletronorte, mais banners. Trabalho da ONIS para a NBS, antes Quê Comunicação.',
+  'NBS/Ministério do Esporte': 'Diagramação do livro do seminário sul-americano de combate à violência no futebol, para o Ministério do Esporte.',
+  'FNP': 'Revista, livro e boletins informativos da Frente Nacional de Prefeitos.',
+  // 08/12/2026: achado pelo e-mail («Livro CODHAB», nov–dez/2014). «Diagramação» vem dos e-mails; projeto gráfico: perguntar ao Beto
+  'CODHAB': 'Diagramação do livro «Codhab, uma gestão de sucesso»: 240 páginas, com tabelas, gráficos e organogramas.',
+  'Agnelo Pacheco':'Diagramação de publicações para a agência Agnelo Pacheco.',
+  'AGECEF': 'Peças digitais e impressas. Cliente da ONIS.',
+  'FC Arquitetura': 'Esboços de página do site. Cliente da ONIS.',
+  // 08/12/2026: no Duoo o Beto foi atendimento e diretor de criação; coordenou o projeto, não desenvolveu as peças
+  'Duoo Forneria': 'Atendimento e direção de criação: o Beto coordenou o projeto, e as peças foram desenvolvidas pela equipe. Cliente da ONIS.',
+  'Pedro, Paulo e Matheus': 'Atendimento e direção de criação.',
+  'Bruno e Leandro': 'Atendimento e direção de criação.',
+  '+Qpalavras': 'Criação e desenvolvimento da logomarca e de toda a identidade visual.',
+  'Dudu Ricci': 'Criação e desenvolvimento da logomarca e de toda a identidade visual.',
+  'TK Beach Tennis': 'Criação e desenvolvimento da logomarca e da identidade visual.',
+  'Camila Siqueira/PeloMundo': 'Criação e desenvolvimento da logomarca e da identidade visual do Pelo Mundo.',
+  // Marketing esportivo (08/12/2026): MEB só projeto gráfico e diagramação; os demais, também o conteúdo
+  'MEB': 'Projeto gráfico e diagramação.',
+  'Carrasco Games': 'Projeto gráfico, diagramação e conteúdo do projeto de patrocínio do Carrasco Games, evento de crossfit criado pela ONIS.',
+  'AlvSports': 'Projeto gráfico, diagramação e conteúdo.',
+  'Iate Clube de Brasília': 'Projeto gráfico, diagramação e conteúdo.',
+  'Notecar': 'Projeto autoral: ideia, conceito, UX, UI, design e testes.',
+  'MediQia': 'Projeto autoral: ideia, conceito, UX, UI e design.',
+  'OXO': 'Projeto autoral: ideia, conceito, UX, UI e design.',
+  'Gift': 'UX e UI do aplicativo: navegação, interação e design das telas, para deixar o uso mais intuitivo. A ideia do produto é do cliente.',
+  'Onis Publicidade': 'Marca própria: a ONIS é a agência do Beto. Logomarca criada e desenvolvida por ele.',
+  'ALV': 'Marca própria, criada e desenvolvida pelo Beto. As letras foram desenhadas; não vêm de fonte pronta.',
+};

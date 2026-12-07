@@ -164,6 +164,9 @@ svg .pt{fill:currentColor}
 .pc{display:block;text-decoration:none}
 .qd{position:relative;display:block;padding:7px;transform:rotate(var(--r,0deg));transition:transform .5s var(--ease)}
 .qd img{display:block;width:100%;height:auto;max-height:340px;object-fit:contain;object-position:bottom;background:#fff}
+/* logomarca: fundo transparente, sem retângulo nem moldura (Beto, 08/12/2026). O arquivo da logo é o único que chega com alfa (gera_img.py, salva) */
+.qd img[src*="logomarca"]{background:none}
+.qd:has(img[src*="logomarca"]) .mold{display:none}
 .mold{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;color:var(--tinta)}
 /* Os riscos passam do canto na proporção do quadro (até 7 % do lado): em quadro grande andavam 40 a 75 px e riscavam a legenda, a ficha
    e o título seguinte. O excesso fica limitado em px; embaixo, onde mora a legenda, menos ainda. Conferido por prototipo/responsivo.py */
@@ -304,6 +307,7 @@ svg .pt{fill:currentColor}
 <script src="../comum/livro.js"></script>
 <script src="../comum/telacheia.js"></script>
 <script src="../comum/perfil.js"></script>
+<script src="../comum/fiz.js"></script>
 <script src="sinais.js"></script>
 <script src="paginas.js"></script>
 <script type="module" src="mundo.js"></script>
