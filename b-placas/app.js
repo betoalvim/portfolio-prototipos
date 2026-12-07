@@ -57,7 +57,7 @@ const M = {
   },
   // a palavra gigante atrás de toda página interna (Beto, 07/12/2026): o nome do tópico, do cliente, «Logomarcas», «Perfil»
   palavra: {
-    altura: 1,               // altura da letra maiúscula, em fração da altura da tela. 1 = a letra ocupa a tela de cima a baixo
+    altura: .8,              // altura da letra maiúscula, em fração da altura da tela. Era 1 (de cima a baixo); o Beto pediu «um pouquinho menor» em 07/12/2026
     gal: .4,                 // na galeria: quanto a palavra anda para cada px que os cards andam (é o movimento que já existia)
     rola: .5,                // nas páginas que rolam (peça, cliente, logomarcas, perfil): px de palavra, de lado, para cada px de rolagem
   },
@@ -118,8 +118,13 @@ const FIZ = {
   'Duoo Forneria': 'Logo, mídias sociais, cardápio, panfleto, site e peças gráficas. Cliente da ONIS.',
   'FC Arquitetura': 'Esboços de página do site. Cliente da ONIS.',
   'Carrasco Games': 'Projeto de patrocínio do Carrasco Games, evento de crossfit criado pela ONIS.',
-  'Notecar': 'Projeto autoral: ideia, UX, UI, design e testes.',
+  'Notecar': 'Projeto autoral: ideia, conceito, UX, UI, design e testes.',
+  'MediQia': 'Projeto autoral: ideia, conceito, UX, UI e design.',
+  'Onis Publicidade': 'Marca própria: a ONIS é a agência do Beto.',
+  'ALV': 'Marca própria. As letras foram desenhadas; não vêm de fonte pronta.',
 };
+// o que é do Beto (07/12/2026): Onis e ALV são empresas dele; Notecar, MediQia e OxO, projetos autorais. Não são clientes: ficam fora do eixo cliente
+const MEU = new Set(window.DO_BETO || []), rotMeu = p => (p.top === 'logos' ? 'Marca própria' : 'Projeto autoral');
 const PECAS = window.PECAS || [], ATEND = new Set(window.ATENDIDOS || []), PERFIL = window.PERFIL || null, K = {};   // K: id da entrada → posição em TOPICOS
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -148,7 +153,7 @@ const ULT = TOPICOS.reduce((u, t, i) => (t.pecas.length ? i : u), 0);   // o tó
 // ---------- eixo CLIENTE (Beto, 07/12/2026): a peça está sempre nos dois eixos. Quem tem link próprio ganha página, com as peças separadas
 // por tópico e projeto; quem não tem (window.ATENDIDOS, regra em ../comum/regras.py) mora em «Clientes atendidos», separado por cliente.
 // EIXO[sub] = { nome, grupos: [{ t: tópico (ou null em atendidos), proj, cli, pecas }], lista: a fila em que «próxima peça» anda }
-const EIXO = {}, CLIENTES = [...new Set(PECAS.map(p => p.cli))].filter(c => !ATEND.has(c)).sort((a, b) => a.localeCompare(b, 'pt'));
+const EIXO = {}, CLIENTES = [...new Set(PECAS.map(p => p.cli))].filter(c => !ATEND.has(c) && !MEU.has(c)).sort((a, b) => a.localeCompare(b, 'pt'));
 for (const c of CLIENTES) {
   const grupos = agrupa(PECAS.filter(p => p.cli === c).sort((a, b) => K[a.top] - K[b.top]), p => p.top + '/' + p.proj).map(g => ({ t: TOPICOS[K[g[0].top]], proj: g[0].proj, cli: c, pecas: g }));
   EIXO[slug(c)] = { nome: c, grupos, lista: grupos.flatMap(g => g.pecas) };
@@ -157,7 +162,7 @@ for (const c of CLIENTES) {
   const grupos = agrupa(PECAS.filter(p => ATEND.has(p.cli)).sort((a, b) => a.cli.localeCompare(b.cli, 'pt') || K[a.top] - K[b.top]), p => p.cli).map(g => ({ t: null, proj: '', cli: g[0].cli, pecas: g }));
   EIXO.atendidos = { nome: 'Clientes atendidos', grupos, lista: grupos.flatMap(g => g.pecas) };
 }
-const hrefCli = p => '#clientes/' + (ATEND.has(p.cli) ? 'atendidos' : slug(p.cli));   // a página do cliente da peça (ou «Clientes atendidos»)
+const hrefCli = p => (MEU.has(p.cli) ? '' : '#clientes/' + (ATEND.has(p.cli) ? 'atendidos' : slug(p.cli)));   // a página do cliente da peça (ou «Clientes atendidos»); o que é do Beto não tem
 {
   const lg = TOPICOS[K.logos], cl = TOPICOS[K.clientes], pf = TOPICOS[K.perfil];
   lg.n = lg.itens.length; lg.conta = plural(lg.n, 'marca', 'marcas');
@@ -352,10 +357,9 @@ function pintaNome() {
   cx.font = bitter(100); cx.letterSpacing = '-2.5px';
   const larg = Math.max(...linhas.map(l => cx.measureText(l).width)) / 100;
   // o nome mora nas linhas de cima; a última linha de placas é de «portfólio»
-  const Hn = (G.mh - 1) * G.passo - G.g, fs = Math.min(W * .88 / larg, Hn * .86 / (linhas.length * .9));   // corpo: 88% da largura ou 86% da altura dessas linhas
+  const Hn = (G.mh - 1) * G.passo - G.g; let fs = Math.min(W * .88 / larg, Hn * .86 / (linhas.length * .9));   // corpo: 88% da largura ou 86% da altura dessas linhas
   cx.font = bitter(fs); cx.letterSpacing = (-.025 * fs).toFixed(2) + 'px'; cx.fillStyle = '#052c56';
-  const m = cx.measureText('Beto'), x0 = (W - larg * fs) / 2, y0 = (Hn - fs * linhas.length * .9) / 2;
-  linhas.forEach((l, i) => cx.fillText(l, x0, y0 + i * .9 * fs + (.9 * fs - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent));
+  const fs0 = fs, x00 = (W - larg * fs0) / 2;          // como era: o nome centrado. Vale como margem esquerda; o lado direito segue «portfólio» (abaixo)
   // «portfólio»: cresce até quase encher a última linha de placas e fica centrada nela (a fresta entre as linhas cortava o topo da palavra).
   // Alinhada à direita com o nome, inclinada 4°. M.nome.palavra = fração do lado da placa que a palavra ocupa em altura, já inclinada.
   const solitreo = c => `400 ${c}px Solitreo, "Segoe Script", cursive`;
@@ -363,7 +367,17 @@ function pintaNome() {
   let mp = cx.measureText('portfólio');
   const fp = 100 * Math.min(G.u * M.nome.palavra / (mp.actualBoundingBoxAscent + mp.actualBoundingBoxDescent + mp.width * Math.sin(4 * RAD)), W * .9 / mp.width);
   cx.font = solitreo(fp); mp = cx.measureText('portfólio');
-  S.palavra = { corpo: fp, alt: mp.actualBoundingBoxAscent + mp.actualBoundingBoxDescent, larg: mp.width, cy: (G.mh - 1) * G.passo + G.u / 2, dir: x0 + larg * fs - fs * .03 };
+  // Beto, 07/12/2026: o «i» caía na emenda entre as duas últimas colunas de placas e sumia. A palavra vai para a direita até essa emenda
+  // passar ENTRE o «l» e o «i»; o nome cresce para continuar alinhado à direita com ela (se a altura não deixar crescer, ele só encosta)
+  const fimL = cx.measureText('portfó').width + cx.measureText('l').actualBoundingBoxRight, iniI = cx.measureText('portfól').width - cx.measureText('i').actualBoundingBoxLeft;
+  const emenda = (G.mw - 1) * G.passo - G.g / 2, dir = Math.min(emenda + mp.width - (fimL + iniI) / 2, W - fp * .04);
+  fs = Math.min((dir - x00) / (larg - .03), Hn * .86 / (linhas.length * .9), W * .97 / larg);
+  const x0 = dir - (larg - .03) * fs, y0 = (Hn - fs * linhas.length * .9) / 2;
+  cx.save(); cx.font = bitter(fs); cx.letterSpacing = (-.025 * fs).toFixed(2) + 'px'; cx.fillStyle = '#052c56';
+  const m = cx.measureText('Beto');
+  linhas.forEach((l, i) => cx.fillText(l, x0, y0 + i * .9 * fs + (.9 * fs - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent));
+  cx.restore(); cx.font = solitreo(fp); cx.letterSpacing = '0px'; cx.fillStyle = '#a21d03';
+  S.palavra = { corpo: fp, alt: mp.actualBoundingBoxAscent + mp.actualBoundingBoxDescent, larg: mp.width, cy: (G.mh - 1) * G.passo + G.u / 2, dir, emenda, li: dir - mp.width + (fimL + iniI) / 2, nome: [x0, fs], grade: [G.mw, G.passo, G.g, G.u] };   // grade e nome: para medir (verificar.py)
   cx.save(); cx.translate(S.palavra.dir - mp.width / 2, S.palavra.cy); cx.rotate(-4 * RAD);
   cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.fillText('portfólio', 0, (mp.actualBoundingBoxAscent - mp.actualBoundingBoxDescent) / 2); cx.restore();
   // a mão: em cada placa a tinta sai um pouco mais carregada ou mais rala, e o pincel falha aqui e ali
@@ -1045,10 +1059,11 @@ void main(){
 
   // a peça no tópico vem marcada com projeto e cliente («Jovem Senador · Senado Federal»), e a marca é o link para o outro eixo
   function poeLeg(it) {
-    const m = [it.proj, it.cli].filter(Boolean).join(' · ');
+    const meu = MEU.has(it.cli), m = [it.proj, meu ? rotMeu(it) : it.cli].filter(Boolean).join(' · ');
     leg.t.textContent = it.t; leg.sub.textContent = [it.a, it.fmt].filter(Boolean).join(' · ');
-    leg.marca.textContent = m; leg.marca.href = hrefCli(it); leg.marca.dataset.foco = it.cli;
-    leg.marca.setAttribute('aria-label', `${m}: ver ${ATEND.has(it.cli) ? 'em Clientes atendidos' : 'a página do cliente'}`);
+    leg.marca.textContent = m;
+    if (meu) { leg.marca.removeAttribute('href'); leg.marca.removeAttribute('aria-label'); delete leg.marca.dataset.foco; }   // projeto autoral: a marca diz isso e não é link
+    else { leg.marca.href = hrefCli(it); leg.marca.dataset.foco = it.cli; leg.marca.setAttribute('aria-label', `${m}: ver ${ATEND.has(it.cli) ? 'em Clientes atendidos' : 'a página do cliente'}`); }
   }
   function legenda() {
     const n = itens.length, i = mod(Math.round(st.x), n);
@@ -1203,12 +1218,12 @@ const Folha = (() => {
   }
   // um grupo de peças: cabeçalho de vidro escuro (nome, contagem, o que o Beto fez, e o link para o tópico) e os cards
   function grupo(a, g, i0, j) {
-    const tops = g.t ? [g.t] : [...new Set(g.pecas.map(p => TOPICOS[K[p.top]]))], fiz = g.t ? FIZ[g.cli + '/' + g.proj] : FIZ[g.cli];
+    const tops = g.t ? [g.t] : [...new Set(g.pecas.map(p => TOPICOS[K[p.top]]))].filter(Boolean), fiz = g.t ? FIZ[g.cli + '/' + g.proj] : FIZ[g.cli];
     const nome = g.t ? [g.t.longo || g.t.nome, g.proj].filter(Boolean).join(' · ') : g.cli;
     const vai = tops.map(t => `<a class="g-ir" href="#${t.id}" data-ir${t.folha ? '' : ` data-i0="${t.itens.indexOf(g.pecas.find(p => p.top === t.id))}"`}>Ver em ${t.nome}</a>`).join('');
     return `<section class="grupo" aria-labelledby="g-${j}"${g.t ? '' : ` data-cli="${esc(g.cli)}"`}><header class="g-cabeca vidro-e">${g.t ? selinho(g.t, g.t.id, K[g.t.id]) : ''}<h3 id="g-${j}">${esc(nome)}</h3>` +
       `<small>${plural(g.pecas.length, 'peça', 'peças')}</small>${vai}${fiz ? `<p class="g-fiz">${esc(fiz)}</p>` : ''}</header>` +
-      `<div class="cartoes">${g.pecas.map((p, k) => cartao(a, p, i0 + k, g.t ? [p.a, p.fmt] : [TOPICOS[K[p.top]].nome, p.a, p.fmt])).join('')}</div></section>`;
+      `<div class="cartoes">${g.pecas.map((p, k) => cartao(a, p, i0 + k, g.t ? [p.a, p.fmt] : [TOPICOS[K[p.top]]?.nome, p.a, p.fmt])).join('')}</div></section>`;
   }
   function grupos(a, gs) { let i = 0; return gs.map((g, j) => { const h = grupo(a, g, i, j); i += g.pecas.length; return h; }).join(''); }
   function clientes(t) {
@@ -1235,7 +1250,7 @@ const Folha = (() => {
     if (t.id === 'logos') {
       const com = t.itens.filter(tem).length;
       olho = 'Tópico'; sub = t.conta + (com ? ` · ${com} com manual de identidade visual para folhear` : '');
-      html = `<div class="cartoes marcas">${t.itens.map((p, i) => cartao(a, p, i, [p.cli, p.a, p.mais.length ? plural(p.mais.length + 1, 'versão', 'versões') : ''])).join('')}</div>`;
+      html = `<div class="cartoes marcas">${t.itens.map((p, i) => cartao(a, p, i, [MEU.has(p.cli) ? rotMeu(p) : p.cli, p.a, p.mais.length ? plural(p.mais.length + 1, 'versão', 'versões') : ''])).join('')}</div>`;
     } else if (t.id === 'perfil') {
       nome = PERFIL.nome; sub = `${esc(PERFIL.titulo)}<br>${esc(PERFIL.local)} · Designer desde ${PERFIL.desde}`; html = perfil(PERFIL);
     } else if (!E) {
@@ -1329,8 +1344,9 @@ const Peca = (() => {
     const fiz = FIZ[it.cli + '/' + it.proj] || FIZ[it.cli];
     // os dois eixos: no tópico (e em Logomarcas) o cliente é link para a página dele; na página do cliente, o tópico é link para a galeria, já nesta peça
     const liga = (href, txt, extra) => `<a href="${href}" data-ir${extra}>${esc(txt)}</a>`;
-    const linhas = [['Cliente', it.cli, base.sub ? '' : liga(hrefCli(it), it.cli, ` data-foco="${esc(it.cli)}"`)], ['Projeto', it.proj],
-      ['Tópico', base.sub ? tp.longo || tp.nome : '', liga('#' + tp.id, tp.longo || tp.nome, tp.folha ? '' : ` data-i0="${tp.itens.indexOf(it)}"`)], ['Ano', it.a], ['Formato', it.fmt]].filter(l => l[1]);
+    const linhas = [[MEU.has(it.cli) ? rotMeu(it) : 'Cliente', it.cli, base.sub || !hrefCli(it) ? '' : liga(hrefCli(it), it.cli, ` data-foco="${esc(it.cli)}"`)], ['Projeto', it.proj],
+      ...(tp ? [['Tópico', base.sub ? tp.longo || tp.nome : '', liga('#' + tp.id, tp.longo || tp.nome, tp.folha ? '' : ` data-i0="${tp.itens.indexOf(it)}"`)]] : []),   // peça sem tópico (AGECEF, FC Arquitetura): só mora em «Clientes atendidos»
+      ['Ano', it.a], ['Formato', it.fmt]].filter(l => l[1]);
     $('#peca-ficha').innerHTML = linhas.map(([a, b, link]) => `<div><dt>${a}</dt><dd>${link || esc(b)}</dd></div>`).join('') + (fiz ? '' : '<div><dt>O que o Beto fez</dt><dd class="falta">a descrever</dd></div>');
     $('#peca-txt').innerHTML = (fiz ? esc(fiz) : '') + (it.cli === 'Notecar' ? ' <a href="../caso/notecar/index.html" target="_blank" rel="noopener">Ver o case completo do Notecar</a>' : '');
     $('#peca-txt').hidden = !fiz && it.cli !== 'Notecar';

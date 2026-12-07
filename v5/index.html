@@ -113,28 +113,40 @@ svg .pt{fill:currentColor}
 .folha>*{position:relative;z-index:1}
 .folha>.agua{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;user-select:none}
 /* um detalhe por tipo de página, no canto de cima, pequeno. A opacidade vai no bloco inteiro: traço sobre traço não escurece além dela */
-.ag{position:absolute;top:66px;right:max(14px,calc(50% - 528px));width:clamp(132px,25vw,270px);display:grid;grid-template-columns:minmax(0,1fr);justify-items:end;gap:7px;color:var(--tinta);opacity:.15;transform:rotate(-3deg);transform-origin:100% 0}
+/* LUGAR RESERVADO (Beto, 07/12/2026: os carimbos «fugiam», em cima do botão de voltar e do índice). A marca-d'água mora à direita do cabeçalho da
+   página e cabe na altura dele: sinal + título + resumo, que deixam essa largura livre (.corpo > .cab etc., mais abaixo). No celular não há largura
+   ao lado do título: ela desce para a linha do resumo, menor. --ag-y e --ag-y2 vêm do paginas.js (assentaAgua): onde começam o cabeçalho e o resumo,
+   porque a barra de voltar pode ter uma ou duas linhas. Nenhum texto e nenhum botão ficam por baixo dela: medido em 6 larguras */
+.ag{position:absolute;top:var(--ag-y,84px);right:max(18px,calc(50% - 522px));width:140px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:end;gap:6px;color:var(--tinta);opacity:.15;transform:rotate(-3deg);transform-origin:100% 0}
 .ag svg{display:block;width:100%;height:auto;overflow:visible}
 .ag .ag-t,.ag .tr{fill:none;stroke:currentColor;stroke-width:1.3px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .ag .ag-t.cor{stroke:var(--cor-t);stroke-width:1.8px}
-.ag-n{font:600 10px/1.35 var(--ui);letter-spacing:.2em;text-transform:uppercase;text-align:right}
+.ag-topico svg{height:72px;width:auto;max-width:100%}
+.ag-n{font:600 10px/1.35 var(--ui);letter-spacing:.2em;text-transform:uppercase;text-align:right;white-space:nowrap}
 .ag-x{font:600 7.4px var(--ui);fill:currentColor}
-.ag-cliente,.ag-atendidos{color:var(--ferr);opacity:.19;width:clamp(120px,19vw,190px);transform:rotate(-11deg);transform-origin:50% 50%}   /* carimbo: tinta de carimbo */
-.ag-atendidos{display:block;width:clamp(150px,25vw,250px);aspect-ratio:1.25;transform:none}
+.ag-cliente,.ag-atendidos{color:var(--ferr);opacity:.19;width:94px;margin-top:9px;transform:rotate(-11deg);transform-origin:50% 50%}   /* carimbo: tinta de carimbo */
+.ag-atendidos{display:block;width:128px;margin-top:8px;aspect-ratio:1.25;transform:none}
 .ag-atendidos svg{position:absolute;right:0;top:0;width:62%;transform:rotate(-12deg)}
 .ag-atendidos svg+svg{right:52%;top:30%;width:44%;transform:rotate(9deg)}
 .ag-atendidos svg+svg+svg{right:14%;top:52%;width:38%;transform:rotate(-4deg)}
-.ag-clientes{width:clamp(120px,19vw,190px);justify-items:center;transform:rotate(-8deg)}
+.ag-clientes{width:100px;justify-items:center;transform:rotate(-8deg)}
+.ag-clientes svg{width:76px}
 .ag-peca{top:76px;width:auto;max-width:54%;transform:none}
 .ag-peca svg{width:auto;max-width:100%}
-.ag-perfil{width:auto;gap:0}
+.ag-perfil{width:150px;gap:0}
+.ag-perfil .ag-n{white-space:normal}
 .ag-perfil svg{width:74%}
-.ag-ano{font:600 clamp(60px,12.5vw,132px)/.86 var(--serif);letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1.5px var(--tinta)}
+.ag-ano{font:600 58px/.86 var(--serif);letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1.5px var(--tinta)}
 /* o número do lote de cada bloco (cliente no tópico, tópico no cliente): contorno de letra, atrás do cabeçalho */
 .lt{position:absolute;right:0;top:-24px;z-index:0;font:600 54px/1 var(--serif);letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1px rgba(0,20,39,.13);pointer-events:none;user-select:none}
 .cli{position:relative}
 .cli>:not(.lt){position:relative;z-index:1}
-@media (max-width:600px){.lt{top:-32px;font-size:40px}.ag-perfil svg{display:none}}
+@media (min-width:601px){.corpo>.cab,.corpo>.resumo,.corpo>.titulo{padding-right:176px}}   /* a largura da marca-d'água, livre */
+@media (max-width:600px){.lt{top:-32px;font-size:40px}.ag-perfil svg{display:none}
+  .ag{top:var(--ag-y2,150px);width:96px}.ag-peca{top:76px}.ag-n{display:none}
+  .ag-topico svg{height:56px}.ag-clientes{width:60px}.ag-clientes svg{width:56px}.ag-cliente{width:52px;margin-top:6px}
+  .ag-atendidos{width:84px;margin-top:6px}.ag-atendidos svg+svg+svg{display:none}.ag-ano{font-size:50px}
+  .corpo>.resumo{min-height:66px;padding-right:108px}}
 .painel .barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;max-width:1080px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 18px 6px}
 .corpo{max-width:1080px;margin:0 auto;padding:10px 18px 56px}
 .cab{display:flex;align-items:center;gap:18px;margin:14px 0 6px}
@@ -169,6 +181,7 @@ svg .pt{fill:currentColor}
 /* Logomarcas: uma parede só, cada marca é uma peça; embaixo de cada uma, o link para o cliente */
 .grade.marcas{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}   /* uma marca fica com um terço da largura; cinco fazem a parede. As legendas alinham por baixo */
 .marca .dono{display:inline-flex;align-items:center;min-height:44px;min-width:44px;font:600 13px var(--ui);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.marca span.dono{text-decoration:none;font-weight:500}   /* marca do próprio Beto: não é link, não há página de cliente */
 /* Clientes: uma placa de orientação por cliente com página própria, e a de «Clientes atendidos» com os nomes de quem mora lá */
 .placas{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px 20px}
 .placas .larga{grid-column:1/-1}

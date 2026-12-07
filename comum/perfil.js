@@ -32,7 +32,7 @@ window.PERFIL = {
     { onde: "Publicis Salles Norton", quando: "2003–2005", cargo: "Arte-finalista", texto: "" }
   ],
   anteriores: "Dots Bureau (1997–2000), Atendimento e Gerência de Produção · Alo Comunicação, Diretor de Arte · Atual Propaganda (1995), Arte-finalista.",
-  autorais: { nomes: ["Notecar", "CoachOS", "OxO"],
+  autorais: { nomes: ["Notecar", "MediQia", "CoachOS", "OxO"],
     texto: "Produtos próprios em fase avançada de desenvolvimento, aplicando Product Design, UX/UI, Design Systems, arquitetura de interfaces, prototipagem de aplicativos e desenvolvimento assistido por IA." },
   outros: "Prestação de serviços para Artplan, NBS e Agnelo Pacheco, com atuação em criação, atendimento, produção gráfica e desenvolvimento de projetos."
 };

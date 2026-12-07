@@ -69,17 +69,24 @@ window.Conteudo = (() => {
     'Duoo Forneria': 'Logo, mídias sociais, cardápio, panfleto, site e peças gráficas. Cliente da ONIS.',
     'FC Arquitetura': 'Esboços de página do site. Cliente da ONIS.',
     'Carrasco CrossFit': 'Projeto de patrocínio do Carrasco Games, evento de crossfit criado pela ONIS.',
-    'Notecar': 'Projeto autoral: ideia, UX, UI, design e testes.',
+    'Notecar': 'Projeto autoral: ideia, conceito, UX, UI, design e testes.',
+    'MediQia': 'Projeto autoral: ideia, conceito, UX, UI e design.',
+    'OXO': 'Projeto autoral: ideia, conceito, UX, UI e design.',
+    'Gift': 'UX e UI do aplicativo: navegação, interação e design das telas, para deixar o uso mais intuitivo. A ideia do produto é do cliente.',
+    'Onis Publicidade': 'Marca própria: a ONIS é a agência do Beto.',
+    'ALV': 'Marca própria. As letras foram desenhadas; não vêm de fonte pronta.',
   };
   const SEM_TELA = ['CoachOS', 'OXO', 'TPM', 'Gift'];     // apps sem tela escolhida ainda: o ponto existe, a peça não se inventa
   const CASO = { Notecar: '../caso/notecar/index.html' };  // case pronto (segue caso/MODELO.md)
 
   const PECAS = window.PECAS || [], AT = new Set(window.ATENDIDOS || []);
+  // o que é do Beto (07/12/2026): Onis e ALV são empresas dele; Notecar, MediQia e OxO, projetos autorais. Não são clientes: ficam fora do eixo cliente
+  const MEU = new Set(window.DO_BETO || []), rotMeu = p => p.top === 'logos' ? 'Marca própria' : 'Projeto autoral';
   PECAS.forEach((p, i) => { p.i = i; });
   const conta = n => `${n} ${n > 1 ? 'peças' : 'peça'}`;
   const sinalDe = (nome, top) => SINAL[`${top}/${nome}`] || SINAL[nome] || 'pilha';
   /* eixo TÓPICO: os blocos da tela de cada tópico. Cliente com link próprio tem bloco e totem; os de «Clientes atendidos» vão juntos num bloco só,
-     cada peça marcada com o cliente. Em Apps os blocos são projetos do próprio Beto: ficam um por um, inclusive os que ainda não têm tela */
+     cada peça marcada com o cliente. Em Apps os blocos são projetos (autorais, mais o Gift, que é de cliente): ficam um por um, inclusive os que ainda não têm tela */
   for (const t of TOP) {
     t.hash = t.hash || `#t/${t.id}`;
     t.clientes = [];
@@ -91,14 +98,17 @@ window.Conteudo = (() => {
     if (t.id === 'logos') t.pecas.sort((a, b) => a.i - b.i);                              // Logomarcas é uma parede só, sem bloco por cliente: fica a ordem do índice
     for (const c of t.clientes) {
       c.projetos = [...new Set(c.pecas.map(p => p.proj).filter(Boolean))];
-      const proprio = c.pecas.length && !c.grupo && !AT.has(c.nome);
-      c.href = c.grupo ? '#c/atendidos' : proprio ? `#c/${c.slug}/${t.id}` : c.pecas.length ? `#c/atendidos/${c.slug}` : '';   // para onde o cabeçalho do bloco leva: o lugar do cliente
-      c.totem = c.grupo ? '' : proprio ? c.href : `#t/${t.id}/${c.slug}`;                // o totem dele na cidade. Sem link próprio (Apps): pousa no bloco dele, na tela do tópico
+      const meu = MEU.has(c.nome), proprio = c.pecas.length && !c.grupo && !AT.has(c.nome) && !meu;   // o que é do Beto não tem lugar no eixo cliente: o cabeçalho não leva a lugar nenhum
+      c.href = c.grupo ? '#c/atendidos' : proprio ? `#c/${c.slug}/${t.id}` : c.pecas.length && !meu ? `#c/atendidos/${c.slug}` : '';   // para onde o cabeçalho do bloco leva: o lugar do cliente
+      c.totem = c.grupo || (meu && t.id === 'logos') ? '' : proprio ? c.href : `#t/${t.id}/${c.slug}`;                // o totem dele na cidade. Sem link próprio (Apps): pousa no bloco dele, na tela do tópico
     }
   }
   /* eixo CLIENTE: todo cliente com peça, e as peças dele separadas por tópico e projeto (uma seção para cada par) */
-  const CLI = [];
-  for (const t of TOP) for (const p of t.pecas) {
+  // SEM = peças sem tópico (Beto, 07/12/2026: AGECEF e FC Arquitetura não são rede social; ficam só em «Clientes atendidos»). Chave `top: 'fora'` no dados.js.
+  // ponytail: só funciona para cliente sem página própria; se um cliente com página ganhar peça sem tópico, paginaCliente precisa de um cabeçalho para a seção
+  const CLI = [], SEM = { id: 'fora', nome: '', hash: '', pecas: PECAS.filter(p => p.top === 'fora') };
+  for (const t of [...TOP, SEM]) for (const p of t.pecas) {
+    if (MEU.has(p.cli)) continue;
     const c = CLI.find(x => x.nome === p.cli) || (CLI.push({ nome: p.cli, slug: slug(p.cli), sinal: sinalDe(p.cli, t.id), at: AT.has(p.cli), secoes: [] }), CLI.at(-1));
     let sc = c.secoes.find(x => x.t === t && x.proj === p.proj);
     if (!sc) c.secoes.push(sc = { t, proj: p.proj, id: c.secoes.some(x => x.t === t) ? `${t.id}-${slug(p.proj) || c.secoes.length}` : t.id, pecas: [] });
@@ -163,7 +173,7 @@ window.Conteudo = (() => {
   const doisDig = k => String(k).padStart(2, '0');
   function agua(tipo, o) {
     const n = t => `<span class="ag-n">${esc(t)}</span>`;
-    const m = tipo === 'topico' ? mapa(TOP.indexOf(o)) + n(`Quadra ${doisDig(TOP.indexOf(o) + 1)} · ${o.nome}`)
+    const m = tipo === 'topico' ? mapa(TOP.indexOf(o)) + n(`Quadra ${doisDig(TOP.indexOf(o) + 1)}`)
       : tipo === 'clientes' ? Sinais.svg('rosa', 5, { j: .9 }).replace('</svg>', '<text class="ag-x" x="50" y="8" text-anchor="middle">N</text></svg>') + n(`${CLI.length} clientes`)
       : tipo === 'cliente' ? carimbo(`${o.nome} · cliente`, o.sinal, o.slug.length * 17 + 1)
       : tipo === 'atendidos' ? carimbo(GRUPO, 'clientes', 11) + carimbo(`${ATEND.length} clientes · ${conta(pecasAt.length)}`, 'pilha', 23) + carimbo('Beto Alvim · designer desde 1994', 'caneta', 37)
@@ -190,7 +200,7 @@ window.Conteudo = (() => {
       `<span class="leg">${esc(p.t)}${de ? `<small class="de">${esc(de)}</small>` : ''}<small>${esc([p.fmt, p.a].filter(Boolean).join(' · '))}${n ? ` · ${n + 1} imagens` : ''}</small>` +
       (L ? `<small class="man">${Sinais.svg('livreto', 7, { j: 1 })}Manual de identidade visual · ${L.n} páginas</small>` : '') + `</span></a>`;   // a marca tem manual: fica dito no cartão
   }
-  const deTopico = p => [p.proj, p.cli].filter(Boolean).join(' · '), deCliente = p => [TOP.find(t => t.id === p.top).nome, p.proj].filter(Boolean).join(' · ');
+  const deTopico = p => [p.proj, MEU.has(p.cli) ? '' : p.cli].filter(Boolean).join(' · '), deCliente = p => [(TOP.find(t => t.id === p.top) || SEM).nome, p.proj].filter(Boolean).join(' · ');
   // um bloco com cabeçalho e grade: um cliente (na tela do tópico e em «Clientes atendidos») ou um tópico/projeto (na tela do cliente).
   // k = o número do lote, em marca-d'água. href = para onde o cabeçalho leva (o outro eixo)
   function bloco({ id, k, icone, nome, sub, href, ver, fiz, casos = [], pecas, suf, de, cor, vazio }) {
@@ -204,16 +214,17 @@ window.Conteudo = (() => {
   const casosDe = (nome, pecas) => Object.keys(CASO).filter(n => n === nome || pecas.some(p => p.cli === n));
   // tela do tópico: um bloco por cliente, e cada peça marcada com projeto e cliente. Logomarcas é uma parede só: cada marca é uma peça
   function paginaTopico(t) {
-    const n = t.pecas.length, com = t.clientes.filter(x => x.pecas.length), nCli = new Set(t.pecas.map(p => p.cli)).size, apps = t.id === 'apps';
+    const n = t.pecas.length, com = t.clientes.filter(x => x.pecas.length), nCli = new Set(t.pecas.filter(p => !MEU.has(p.cli)).map(p => p.cli)).size, apps = t.id === 'apps';
     const blocos = t.id === 'logos'
-      ? `<div class="grade marcas">${t.pecas.map(p => { const c = t.clientes.find(x => x.pecas.includes(p)); return `<div class="marca">${cartao(p, '/t')}<a class="dono" href="${c.grupo ? `#c/atendidos/${slug(p.cli)}` : c.href}">${esc(deTopico(p))} →</a></div>`; }).join('')}</div>`
+      ? `<div class="grade marcas">${t.pecas.map(p => { const c = t.clientes.find(x => x.pecas.includes(p)); return `<div class="marca">${cartao(p, '/t')}` + (MEU.has(p.cli) ? `<span class="dono">${esc(p.cli)} · ${rotMeu(p).toLowerCase()}</span>`
+          : `<a class="dono" href="${c.grupo ? `#c/atendidos/${slug(p.cli)}` : c.href}">${esc(deTopico(p))} →</a>`) + `</div>`; }).join('')}</div>`
       : t.clientes.map((c, k) => bloco({ id: 'c-' + c.slug, k: k + 1, icone: sinal(c.sinal, c.slug.length * 31 + 5), nome: c.nome,
           sub: !c.pecas.length ? 'em breve' : c.grupo ? `${conta(c.pecas.length)} · ${new Set(c.pecas.map(p => p.cli)).size} clientes` : conta(c.pecas.length),
           href: c.href, ver: c.grupo ? 'todos os atendidos' : c.href.startsWith('#c/atendidos') ? `em ${GRUPO}` : 'página do cliente', fiz: c.grupo ? '' : fizDe(c.nome, c.projetos),
           casos: casosDe(c.nome, c.pecas), pecas: c.pecas, suf: '/t', de: deTopico, vazio: `As telas do ${esc(c.nome)} entram aqui quando a seleção estiver fechada.` })).join('');
     return folha('topico', t, t.linha || t.cor, barra('#', 'Cidade'), `<div class="corpo">` + cab(selo(t, 3), 'Tópico', t.nome) +
       `<p class="resumo">${!n ? '' : `${conta(n)} · ${apps ? `${t.clientes.length} projetos` : `${nCli} ${nCli > 1 ? 'clientes' : 'cliente'}`}`}</p>` +
-      (t.id !== 'logos' && com.length > 1 ? `<nav class="indice" aria-label="Ir para a página de um cliente de ${esc(t.nome)}"><span class="etq">Por cliente</span>${com.map(x => `<a href="${x.href}">${esc(x.nome)}<small>${x.pecas.length}</small></a>`).join('')}</nav>` : '') +
+      (t.id !== 'logos' && com.length > 1 ? `<nav class="indice" aria-label="Ir para ${apps ? 'um projeto' : 'a página de um cliente'} de ${esc(t.nome)}"><span class="etq">${apps ? 'Por projeto' : 'Por cliente'}</span>${com.map(x => `<a href="${x.href || x.totem}">${esc(x.nome)}<small>${x.pecas.length}</small></a>`).join('')}</nav>` : '') +
       (n || t.clientes.length ? blocos : `<p class="breve">A seleção de ${esc(t.nome.toLowerCase())} ainda está em preparo. Em breve.</p>`) + `</div>`);
   }
   // Clientes: a entrada do eixo cliente. Quem tem página própria, em placas; e a placa de «Clientes atendidos», com os nomes de quem está lá
@@ -257,7 +268,9 @@ window.Conteudo = (() => {
   // noTema = a peça foi aberta da tela do tópico: o Voltar, o anterior/próxima e as setas valem para o tópico inteiro; senão, para o cliente
   // (ou para «Clientes atendidos» inteiro, quando o cliente não tem página própria). Da peça sempre se chega aos dois eixos: o Voltar leva a um, a linha de rodapé ao outro
   function paginaPeca(p, noTema) {
-    const t = TOP.find(x => x.id === p.top), c = CLI.find(x => x.nome === p.cli), conj = noTema ? t.pecas : c.at ? pecasAt : c.pecas, suf = noTema ? '/t' : '';
+    const t = TOP.find(x => x.id === p.top) || SEM, c = CLI.find(x => x.nome === p.cli) || { meu: true, slug: slug(p.cli) };   // peça do próprio Beto: só existe no eixo tópico
+    if (c.meu) noTema = true; else if (t === SEM) noTema = false;   // e a peça sem tópico, só no eixo cliente
+    const conj = noTema ? t.pecas : c.at ? pecasAt : c.pecas, suf = noTema ? '/t' : '';
     const k = conj.indexOf(p), n = conj.length, ant = conj[(k - 1 + n) % n], prox = conj[(k + 1) % n], dono = esc(noTema ? t.nome : c.at ? GRUPO : p.cli);
     const hCli = c.at ? '#c/atendidos' : `#c/${c.slug}`, hTop = t.hash, man = p.top === 'logos';
     const fiz = FIZ[`${p.cli}/${p.proj}`] || FIZ[p.cli] || '';
@@ -265,11 +278,11 @@ window.Conteudo = (() => {
     // a linha de rodapé: mora sob a imagem principal, da largura dela. Tudo o que estava na barra escura do fim da página veio para cá
     const seta = (q, d) => n > 1 ? `<a class="seta" href="#p/${q.img}${suf}" data-passa="${d}" aria-label="${d < 0 ? 'Peça anterior' : 'Próxima peça'}: ${esc(q.t)}" title="${d < 0 ? 'Anterior' : 'Próxima'}: ${esc(q.t)} (tecla ${d < 0 ? '←' : '→'})">${d < 0 ? '←' : '→'}</a>` : '';
     const rodape = leg => `<figcaption><nav class="rodape" aria-label="Passar de peça em ${dono}"><span class="passa">${seta(ant, -1)}<span class="onde">${n > 1 ? `<b>${k + 1} de ${n}</b> · ` : ''}${dono}</span>${seta(prox, 1)}` +
-      (leg ? `<span class="leg">${esc(leg)}</span>` : '') + `</span><span class="outros"><a href="${noTema ? `${hCli}/${c.at ? c.slug : t.id}` : hTop}">${noTema ? 'Só ' + esc(p.cli) : 'Tudo de ' + esc(t.nome)}</a><a href="#" data-mundo>Voltar à cidade</a></span></nav></figcaption>`;
+      (leg ? `<span class="leg">${esc(leg)}</span>` : '') + `</span><span class="outros">${(c.meu && man) || t === SEM ? '' : `<a href="${c.meu ? `${hTop}/${c.slug}` : noTema ? `${hCli}/${c.at ? c.slug : t.id}` : hTop}">${noTema ? 'Só ' + esc(p.cli) : 'Tudo de ' + esc(t.nome)}</a>`}<a href="#" data-mundo>Voltar à cidade</a></span></nav></figcaption>`;
     // peça com várias páginas (PDF, jornal, livreto): abre também no simulador de livro de ../comum. Sem o módulo, a página fica como era.
     // Na marca (Logomarcas) o livro é o MANUAL DE IDENTIDADE VISUAL: o botão e a etiqueta dizem isso
     const L = p.livro && window.abrirLivro && window.LIVROS && window.LIVROS[p.livro], dl = L ? ` data-livro="${esc(p.livro)}" data-titulo="${esc(man ? 'Manual de identidade visual · ' + p.t : p.t)}"` : '';
-    const ficha = [['Cliente', p.cli], ['Projeto', p.proj], ['Ano', p.a], ['Formato', p.fmt], ['Tópico', t.nome], ['Manual de identidade visual', man && L ? `${L.n} páginas` : '']].filter(x => x[1]);
+    const ficha = [[c.meu ? rotMeu(p) : 'Cliente', p.cli], ['Projeto', p.proj], ['Ano', p.a], ['Formato', p.fmt], ['Tópico', t.nome], ['Manual de identidade visual', man && L ? `${L.n} páginas` : '']].filter(x => x[1]);
     const fig = (f, i) => { const [w, h] = dim(f.ar, 1200), capa = i === 0,
       dentro = `<img src="img/${f.img}.webp" width="${w}" height="${h}" alt="${esc(p.t)}${f.leg ? ', ' + esc(f.leg) : ''}"${i ? ' loading="lazy"' : ''} decoding="async" style="max-height:${f.ar < .8 ? '92vh' : 'none'}">${moldura(p.i * 5 + i)}`;
       return `<figure${capa ? ' class="capa"' : ''}>` + (capa && L
@@ -295,6 +308,10 @@ window.Conteudo = (() => {
   function voltarPara(h) { const antes = n > 0 ? H[n - 1] : null; if (antes === h || (antes && h.split('/').length > 1 && antes.startsWith(h + '/'))) history.back(); else location.hash = h; }
   function ir(h) { location.hash = h; }
   function fecharTudo() { if (location.hash.length > 1) voltarPara(''); }
+  // a marca-d'água começa onde começa o cabeçalho da página (no celular, o resumo): diz isso ao CSS. A barra de voltar pode quebrar em duas linhas
+  function assentaAgua() { const f = painel.querySelector('.folha'); if (!f) return; const y0 = f.getBoundingClientRect().top;
+    for (const [v, s] of [['--ag-y', '.corpo > .cab'], ['--ag-y2', '.corpo > .resumo']]) { const e = f.querySelector(s); if (e) f.style.setProperty(v, Math.round(e.getBoundingClientRect().top - y0) + 'px'); } }
+  addEventListener('resize', assentaAgua); if (document.fonts && document.fonts.ready) document.fonts.ready.then(assentaAgua);
   function rota(troca) {                                // troca = passou de peça: a tela não rola nem desliza, só funde
     marca();
     const h = decodeURIComponent(location.hash), m = h.match(/^#(t|c|p|caso|perfil)(?:\/([^/]+))?(?:\/([a-z0-9-]+))?$/) || [], veio = H[n - 1];
@@ -306,8 +323,8 @@ window.Conteudo = (() => {
       if (!m[2]) { html = paginaClientes(); ponto = pt('#c'); }
       else if (c && !c.at) { html = paginaCliente(c, veio); pouso = m[3] && `s-${m[3]}`; ponto = pt(`#c/${c.slug}/${m[3]}`, (PONTOS.find(p => p.hash.startsWith(`#c/${c.slug}/`)) || {}).hash, '#c'); }
       else if (c || m[2] === 'atendidos') { html = paginaAtendidos(veio); pouso = `c-${c ? c.slug : m[3]}`; ponto = pt('#c/atendidos'); } }   // cliente sem página própria: o endereço dele cai no bloco dele
-    else if (m[1] === 'p') { const p = PECAS.find(x => x.img === m[2]), noTema = m[3] === 't';
-      if (p) { peca = p; html = paginaPeca(p, noTema); const t = TOP.find(x => x.id === p.top), s = slug(p.cli); ponto = noTema ? pt(t.hash) : pt(`#c/${s}/${t.id}`, `#t/${t.id}/${s}`, '#c/atendidos'); } }
+    else if (m[1] === 'p') { const p = PECAS.find(x => x.img === m[2]), noTema = m[3] === 't' || (p && MEU.has(p.cli));
+      if (p) { peca = p; html = paginaPeca(p, noTema); const t = TOP.find(x => x.id === p.top) || SEM, s = slug(p.cli); ponto = noTema && t !== SEM ? pt(t.hash) : pt(`#c/${s}/${t.id}`, `#t/${t.id}/${s}`, '#c/atendidos'); } }
     else if (m[1] === 'perfil' && window.PERFIL) { html = paginaPerfil(window.PERFIL); ponto = { hash: EU.hash }; }
     else if (m[1] === 'caso') { const nome = Object.keys(CASO).find(n => slug(n) === m[2]); if (nome) { quadro = CASO[nome]; ponto = PONTOS.find(q => q.nome === nome); } }
     const estava = api.aberto();
@@ -315,7 +332,7 @@ window.Conteudo = (() => {
     const fr = caso.querySelector('iframe');
     if (quadro) { if (fr.getAttribute('src') !== quadro) fr.src = quadro; fr.focus(); } else if (fr.getAttribute('src')) fr.removeAttribute('src');
     if (html !== null) {
-      painel.innerHTML = html; painel.scrollTop = 0;
+      painel.innerHTML = html; painel.scrollTop = 0; assentaAgua();
       const de = !peca && ultima && painel.querySelector(`a.pc[href="#p/${ultima}"], a.pc[href="#p/${ultima}/t"]`);   // voltou de uma peça: pousa no cartão dela, não no topo da lista
       const bl = !de && pouso && painel.querySelector('#' + pouso);         // o endereço pede um bloco (o cliente dentro do tópico, o tópico dentro do cliente): pousa nele
       (de || (bl && bl.querySelector('a')) || painel.querySelector('[data-voltar]')).focus({ preventScroll: true }); if (de) de.scrollIntoView({ block: 'center' }); else if (bl) bl.scrollIntoView();
