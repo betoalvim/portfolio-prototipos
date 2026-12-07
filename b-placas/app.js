@@ -53,6 +53,13 @@ const M = {
     passo: [8, 7],           // graus do arco entre painéis (celular, desktop)
     entra: .9, sai: .32,     // s
     texturas: 16,            // quantas imagens ficam na placa de vídeo ao mesmo tempo
+    vidro: .86,              // opacidade da moldura do card (a placa clara virou vidro: deixa perceber a palavra por trás). A imagem da peça é sempre 1
+  },
+  // a palavra gigante atrás de toda página interna (Beto, 07/12/2026): o nome do tópico, do cliente, «Logomarcas», «Perfil»
+  palavra: {
+    altura: 1,               // altura da letra maiúscula, em fração da altura da tela. 1 = a letra ocupa a tela de cima a baixo
+    gal: .4,                 // na galeria: quanto a palavra anda para cada px que os cards andam (é o movimento que já existia)
+    rola: .5,                // nas páginas que rolam (peça, cliente, logomarcas, perfil): px de palavra, de lado, para cada px de rolagem
   },
 };
 
@@ -77,14 +84,18 @@ const TOQUE = matchMedia('(hover: none), (pointer: coarse)').matches;
 const FIS = !RM && matchMedia('(hover: hover) and (pointer: fine)').matches;   // a física do giro só existe com mouse de verdade
 
 // ---------- conteúdo. As peças vêm de dados.js (gerado por gera_img.py a partir da seleção do Beto).
-// cor = campo da placa; tinta = símbolo e texto sobre ela (contraste medido em verificar.py); luz = a palavra-fantasma da galeria
+// cor = campo da placa; tinta = símbolo e texto sobre ela (contraste medido em verificar.py); luz = a palavra gigante atrás das páginas internas
+// As placas grandes da parede são as entradas do site. Sem `folha`, a entrada é um tópico e abre a galeria em arco; com `folha`, abre uma
+// página que rola, com os cards em fluxo (Logomarcas, Clientes, Perfil). `longo` é o nome por extenso, usado no menu e nos títulos.
+// No menu (Beto, 07/12/2026) são quatro entradas de primeiro nível: Tópicos (os que não têm `folha`), Logomarcas, Clientes e Perfil.
 const TOPICOS = [
-  { id: 'editorial', nome: 'Editorial', cor: '#a21d03', tinta: '#ffefc4', luz: '#a21d03' },
+  { id: 'editorial', nome: 'Editorial', longo: 'Editorial e diagramação', cor: '#a21d03', tinta: '#ffefc4', luz: '#d6330c' },   // luz mais clara que a placa: o tijolo sumia sobre o azul do chão
   { id: 'redes', nome: 'Redes sociais', cor: '#ff781f', tinta: '#001123', luz: '#ff781f' },
   { id: 'esportivo', nome: 'Marketing esportivo', cor: '#27cfce', tinta: '#001123', luz: '#27cfce' },
   { id: 'identidade', nome: 'Identidade visual', cor: '#b8fe15', tinta: '#001123', luz: '#b8fe15' },   // lima: o creme ficou só para as placas do nome
-  { id: 'clientes', nome: 'Clientes atendidos', cor: '#ffd23a', tinta: '#001123', luz: '#ffd23a' },     // quem tem até 3 peças: fica junto aqui, por cliente
-  { id: 'logos', nome: 'Logos', cor: '#e8f5ff', tinta: '#052c56', luz: '#e8f5ff' },
+  { id: 'logos', nome: 'Logomarcas', folha: true, cor: '#e8f5ff', tinta: '#052c56', luz: '#e8f5ff' },   // cada marca é uma peça; o manual de identidade visual é o livro dela
+  { id: 'clientes', nome: 'Clientes', folha: true, cor: '#ffd23a', tinta: '#001123', luz: '#ffd23a' },  // o eixo cliente: lista, página de cada cliente e «Clientes atendidos»
+  { id: 'perfil', nome: 'Perfil', folha: true, cor: '#ff5c9d', tinta: '#001123', luz: '#ff5c9d' },      // o currículo (../comum/perfil.js)
   { id: 'apps', nome: 'Apps e digital', cor: '#1260b4', tinta: '#ffefc4', luz: '#4f9be8' },   // cobalto: o azul-marinho da paleta (#052c56) sumia entre as placas escuras
 ];
 // sinal de cada cliente (chave "tópico/cliente" vence "cliente") e o que o Beto fez (chave "cliente/projeto" vence "cliente")
@@ -93,6 +104,7 @@ const SINAL = {
   'Agnello Pacheco': 'pilha', 'AGECEF': 'cerquilha', 'Duoo Forneria': 'garfo', 'Dudu Ricci': 'camiseta', '+Qpalavras': 'flamula',
   'FC Arquitetura': 'planta', 'Bruno e Leandro': 'disco', 'Pedro, Paulo e Matheus': 'notas', 'MEB': 'podio', 'Carrasco Games': 'halter',
   'AlvSports': 'raquete', 'Iate Clube de Brasília': 'medalha', 'Notecar': 'velocimetro', 'MediQia': 'capsula',
+  'Câmara dos Deputados': 'cupula', 'Camila Siqueira': 'revista',
 };
 const FIZ = {
   'Artplan/CCBB': 'Diagramação dos livretos mensais de programação do CCBB (Rio, São Paulo e Brasília). Trabalho da ONIS para a Artplan.',
@@ -108,17 +120,55 @@ const FIZ = {
   'Carrasco Games': 'Projeto de patrocínio do Carrasco Games, evento de crossfit criado pela ONIS.',
   'Notecar': 'Projeto autoral: ideia, UX, UI, design e testes.',
 };
-const PECAS = window.PECAS || [];
-for (const t of TOPICOS) {
-  t.pecas = PECAS.filter(p => p.top === t.id);
+const PECAS = window.PECAS || [], ATEND = new Set(window.ATENDIDOS || []), PERFIL = window.PERFIL || null, K = {};   // K: id da entrada → posição em TOPICOS
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const agrupa = (ps, chave) => { const m = new Map(); for (const p of ps) { const k = chave(p); if (m.has(k)) m.get(k).push(p); else m.set(k, [p]); } return [...m.values()]; };   // na ordem de chegada
+const sinalDe = (top, cli) => SINAL[top + '/' + cli] || SINAL[cli] || SINAL[Object.keys(SINAL).find(k => k.endsWith('/' + cli))] || 'alvo';
+TOPICOS.forEach((t, k) => {
+  K[t.id] = k;
+  t.itens = PECAS.filter(p => p.top === t.id);
+  // `pecas` é só o que vai para a galeria em arco: verificar.py e ../responsivo.py abrem «#id» de toda entrada com `pecas` esperando a galeria
+  t.pecas = t.folha ? [] : t.itens;
   t.clientes = [];
   t.pecas.forEach((p, i) => {
     let c = t.clientes.find(c => c.nome === p.cli);
     if (!c) t.clientes.push(c = { nome: p.cli, i0: i, n: 0 });
     c.n++;
   });
-}
+  for (const c of t.clientes) c.rot = `${c.nome}, em ${t.nome}: ${plural(c.n, 'peça', 'peças')}. Entrar.`;
+  // placa pequena na zona do tópico (entra na galeria já na primeira peça do cliente): quem tem link próprio e quem já tinha sinal desenhado.
+  // Os clientes novos de uma peça só (window.ATENDIDOS, sem sinal) não ganham placa: moram em «Clientes atendidos»
+  t.placas = t.clientes.filter(c => !ATEND.has(c.nome) || SINAL[t.id + '/' + c.nome] || SINAL[c.nome]);
+  t.n = t.pecas.length; t.conta = plural(t.n, 'peça', 'peças');
+});
 const ULT = TOPICOS.reduce((u, t, i) => (t.pecas.length ? i : u), 0);   // o tópico em que a rolagem mergulha no fim da parede
+
+// ---------- eixo CLIENTE (Beto, 07/12/2026): a peça está sempre nos dois eixos. Quem tem link próprio ganha página, com as peças separadas
+// por tópico e projeto; quem não tem (window.ATENDIDOS, regra em ../comum/regras.py) mora em «Clientes atendidos», separado por cliente.
+// EIXO[sub] = { nome, grupos: [{ t: tópico (ou null em atendidos), proj, cli, pecas }], lista: a fila em que «próxima peça» anda }
+const EIXO = {}, CLIENTES = [...new Set(PECAS.map(p => p.cli))].filter(c => !ATEND.has(c)).sort((a, b) => a.localeCompare(b, 'pt'));
+for (const c of CLIENTES) {
+  const grupos = agrupa(PECAS.filter(p => p.cli === c).sort((a, b) => K[a.top] - K[b.top]), p => p.top + '/' + p.proj).map(g => ({ t: TOPICOS[K[g[0].top]], proj: g[0].proj, cli: c, pecas: g }));
+  EIXO[slug(c)] = { nome: c, grupos, lista: grupos.flatMap(g => g.pecas) };
+}
+{
+  const grupos = agrupa(PECAS.filter(p => ATEND.has(p.cli)).sort((a, b) => a.cli.localeCompare(b.cli, 'pt') || K[a.top] - K[b.top]), p => p.cli).map(g => ({ t: null, proj: '', cli: g[0].cli, pecas: g }));
+  EIXO.atendidos = { nome: 'Clientes atendidos', grupos, lista: grupos.flatMap(g => g.pecas) };
+}
+const hrefCli = p => '#clientes/' + (ATEND.has(p.cli) ? 'atendidos' : slug(p.cli));   // a página do cliente da peça (ou «Clientes atendidos»)
+{
+  const lg = TOPICOS[K.logos], cl = TOPICOS[K.clientes], pf = TOPICOS[K.perfil];
+  lg.n = lg.itens.length; lg.conta = plural(lg.n, 'marca', 'marcas');
+  cl.n = CLIENTES.length + ATEND.size; cl.conta = plural(cl.n, 'cliente', 'clientes');
+  pf.n = PERFIL ? 1 : 0; pf.conta = 'currículo';
+  // na zona de Clientes, as placas pequenas são os clientes com página própria, mais «Clientes atendidos»
+  cl.placas = CLIENTES.map(c => ({ nome: c, sub: slug(c), rot: `${c}: ${plural(EIXO[slug(c)].lista.length, 'peça', 'peças')}. Abrir a página do cliente.` }));
+  if (ATEND.size) cl.placas.push({ nome: 'Clientes atendidos', sub: 'atendidos', rot: `Clientes atendidos: ${plural(ATEND.size, 'cliente', 'clientes')}, ${plural(EIXO.atendidos.lista.length, 'peça', 'peças')}. Abrir.` });
+}
+// o que cada lugar mostra: o nome (é a palavra gigante por trás) e a fila de peças
+const lugar = (cat, sub) => (sub ? EIXO[sub] : { nome: TOPICOS[cat].nome, lista: TOPICOS[cat].itens });
 
 // a parede pintada: [fundo, peso no sorteio]. Tons sujos de obra, derivados da paleta do Beto.
 // REGRA (Beto, 04/12/2026): cor de placa de acesso (TOPICOS[].cor) não entra aqui nem em TINTAS. Cor viva e cheia = entrada; o resto é parede.
@@ -155,10 +205,10 @@ let fontes = false, abriu = false, nomeUrl = '';   // fontes carregadas; a abert
 const ativos = new Set();           // placas inclinadas pelo ponteiro, a animar
 const rodando = new Set();          // placas girando pela física (ver fisica())
 const ponteiro = { on: false, x: 0, y: 0, novo: false, sob: null, am: null, v: 0, em: null };   // am: última amostra (física); v: px/s; em: placa em que está
-const Z = { t: 0, alvo: 0, cat: -1, i0: 0, origem: null, s0: .1, x0: 0, y0: 0, sujo: false };   // o mergulho
+const Z = { t: 0, alvo: 0, cat: -1, i0: 0, sub: '', origem: null, s0: .1, x0: 0, y0: 0, sujo: false };   // o mergulho
+let base = null;                    // a página interna em que se está: { cat, sub }. cat = posição em TOPICOS; sub = cliente (ou 'atendidos'), só em Clientes. null na parede
 
-const sinalDe = (top, cli) => SINAL[top + '/' + cli] || SINAL[cli] || 'alvo';
-const selo = (t, k) => `<span class="selo" style="--cor:${t.cor};--tinta:${t.tinta}" aria-hidden="true">${Sinais.svg(t.id, 11 + k, { j: 1 })}</span>`;
+const selo =(t, k) => `<span class="selo" style="--cor:${t.cor};--tinta:${t.tinta}" aria-hidden="true">${Sinais.svg(t.id, 11 + k, { j: 1 })}</span>`;
 
 // ---------- montagem da parede
 function sorteia(lista, vale) {   // sorteio com peso entre os itens [valor, peso] que passam em vale()
@@ -191,7 +241,7 @@ function monta() {
     for (let r = Math.max(zr, tr - 3); r <= Math.min(zr + Zr - 1, tr + 5); r++)
       for (let c = Math.max(0, tc - 3); c <= Math.min(cols - 1, tc + 4); c++) if (!oc[r][c]) cand.push([r, c, rnd()]);
     cand.sort((a, b) => a[2] - b[2]);
-    for (const cl of t.clientes) {
+    for (const cl of t.placas || []) {
       if (!cand.length) break;
       const i = cand.findIndex(([r, c]) => !postos.some(([pr, pc]) => Math.abs(pr - r) <= 1 && Math.abs(pc - c) <= 1));
       const [r, c] = cand.splice(Math.max(i, 0), 1)[0];
@@ -243,13 +293,14 @@ function monta() {
       const nome = s.cl.nome, longa = Math.max(...nome.split(/[\s,]+/).map(w => w.length)), fs = Math.min(u * .19, u * .8 / (longa * .62));
       const origem = s.c === 0 ? 'transform-origin:0 50%;' : s.c === cols - 1 ? 'transform-origin:100% 50%;' : '';
       html += `<button type="button" class="pl con cli${borda}" style="${pos}${origem}--cor:${s.t.cor};--tinta:${s.t.tinta};--fs:${fs.toFixed(1)}px" ` +
-        `aria-label="${nome}, em ${s.t.nome}: ${s.cl.n} ${s.cl.n > 1 ? 'peças' : 'peça'}. Entrar."><span class="cara"><span class="f">${Sinais.svg(sinalDe(s.t.id, nome), i * 13 + 5, { rot: (rnd() - .5) * 8 })}</span><span class="v">${nome}</span>` +
+        `aria-label="${s.cl.rot}"><span class="cara"><span class="f">${s.cl.sub === 'atendidos' ? Sinais.svg('clientes', i * 13 + 5, { j: 1 }) : Sinais.svg(sinalDe(s.t.id, nome), i * 13 + 5, { rot: (rnd() - .5) * 8 })}</span><span class="v">${nome}</span>` +
         `${moldura('moldura', i * 7 + 3, { j: .9 })}</span></button>`;
     } else {
-      const n = s.t.pecas.length;
-      html += `<button type="button" class="pl con top" style="${pos}--cor:${s.t.cor};--tinta:${s.t.tinta}" ${n ? '' : 'aria-disabled="true" '}` +
-        `aria-label="${s.t.nome}: ${n ? `tópico com ${n} peças. Entrar.` : 'em breve.'}"><span class="cara"><span class="f">${Sinais.svg(s.t.id, 11 + s.k, { j: 1.2 })}</span>` +
-        `<span class="v"><b>${s.t.nome}</b><small>${n ? n + ' peças' : 'em breve'}</small></span>${moldura('moldurao', 31 + s.k, { j: 1.2, duplo: true, h: 100 * (s.h * passo - g) / (s.w * passo - g) })}</span></button>`;
+      // o nome cabe sem quebrar palavra: o corpo cede se a palavra mais longa não couber nas duas colunas («Logomarcas»)
+      const n = s.t.n, fst = Math.min(u * .27, (2 * passo - g) * .8 / (Math.max(...s.t.nome.split(' ').map(w => w.length)) * .62));
+      html += `<button type="button" class="pl con top" style="${pos}--cor:${s.t.cor};--tinta:${s.t.tinta};--fst:${fst.toFixed(1)}px" ${n ? '' : 'aria-disabled="true" '}` +
+        `aria-label="${s.t.nome}: ${n ? (s.t.folha ? s.t.conta : `tópico com ${s.t.conta}`) + '. Entrar.' : 'em breve.'}"><span class="cara"><span class="f">${Sinais.svg(s.t.id, 11 + s.k, { j: 1.2 })}</span>` +
+        `<span class="v"><b>${s.t.nome}</b><small>${n ? s.t.conta : 'em breve'}</small></span>${moldura('moldurao', 31 + s.k, { j: 1.2, duplo: true, h: 100 * (s.h * passo - g) / (s.w * passo - g) })}</span></button>`;
     }
   });
   const ps = el.placas.style;
@@ -400,7 +451,7 @@ function aoRolar(y) {
   // fim da parede: a rolagem vira mergulho no último tópico
   const z = M.rolo && !RM && nivel === 'parede' && !Z.alvo ? clamp((y - G.yFim) / G.fim) : 0;
   if (z !== zS) {
-    if (!zS && z && Z.t === 0) { Z.cat = ULT; Z.i0 = 0; Z.origem = origemDe(ULT); pintaPortal(ULT); medeOrigem(); }
+    if (!zS && z && Z.t === 0) { Z.cat = ULT; Z.i0 = 0; Z.sub = ''; Z.origem = origemDe(ULT); pintaPortal(ULT); medeOrigem(); }
     zS = z; Z.sujo = true;
   }
 }
@@ -574,8 +625,8 @@ el.placas.addEventListener('click', e => {
     clearTimeout(p.sai); p.sai = setTimeout(() => { if (!p.espiando && p !== ponteiro.sob && document.activeElement !== p.el) quer(p, false); }, M.abre.fecha);
     return;
   }
-  if (!p.t.pecas.length) { p.el.classList.remove('nega'); void p.el.offsetWidth; p.el.classList.add('nega'); return; }   // «em breve»: diz que não
-  mergulha(p.k, p.cl ? p.cl.i0 : 0, p.el);
+  if (!p.t.n) { p.el.classList.remove('nega'); void p.el.offsetWidth; p.el.classList.add('nega'); return; }   // «em breve»: diz que não
+  mergulha(p.k, p.cl?.i0 || 0, p.el, p.cl?.sub);
 });
 addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || nivel !== 'parede') return;
@@ -601,9 +652,9 @@ function medeOrigem() {
   Z.x0 = ok ? r.left + r.width / 2 - G.vw / 2 : 0;
   Z.y0 = ok ? r.top + r.height / 2 - innerHeight / 2 : 0;
 }
-function mergulha(cat, i0, origem) {
-  if (nivel !== 'parede' || Z.alvo || !TOPICOS[cat]?.pecas.length) return;
-  Object.assign(Z, { cat, i0, origem, alvo: 1, sujo: true });
+function mergulha(cat, i0, origem, sub = '') {   // sub: só em Clientes (o cliente, ou 'atendidos')
+  if (nivel !== 'parede' || Z.alvo || !TOPICOS[cat]?.n) return;
+  Object.assign(Z, { cat, i0, sub, origem, alvo: 1, sujo: true });
   pintaPortal(cat); medeOrigem();
   if (RM) Z.t = 1;
 }
@@ -636,26 +687,52 @@ function encaixa(t) {
   rolaPara(zS > .4 ? G.yFim + G.fim : G.yFim, { dur: .9 });
 }
 
-// ---------- níveis e histórico: parede → galeria → peça. Voltar do navegador recua um nível.
+// ---------- níveis e histórico. Da parede entra-se numa página interna (a «base»: galeria de um tópico, ou folha que rola), e dela numa peça.
+// Entre as páginas internas anda-se pelos links dos dois eixos (a peça leva ao cliente dela, o cliente leva ao tópico), sem passar pela
+// parede. Cada passo é uma entrada do histórico: voltar do navegador recua um passo, e `prof` diz quantos faltam até a parede.
+// Estado: { n: 'parede' | 'galeria' | 'folha' | 'peca', cat, sub, i0 (galeria: em que peça abrir), i (peça), y (folha: rolagem), prof }
 function trava(sim) {
   el.html.classList.toggle('travado', sim);
   if (sim) lenis?.stop(); else lenis?.start();
   el.percurso.inert = sim; el.menu.inert = sim;
 }
+const mesma = (a, b) => !!a && !!b && a.cat === b.cat && (a.sub || '') === (b.sub || '');
+const endereco = a => '#' + TOPICOS[a.cat].id + (a.sub ? '/' + a.sub : '') + (a.n === 'peca' ? '/' + (a.i + 1) : '');
+// endereço → estado: #editorial, #editorial/3 (peça), #logos, #clientes, #clientes/senado-federal, #clientes/atendidos/2, #perfil. null se não existe
+function deHash(h) {
+  const r = String(h || '').replace(/^#/, '').split('/'), cat = TOPICOS.findIndex(t => t.id === r[0] && t.n);
+  if (cat < 0) return null;
+  const k = /^\d+$/.test(r[r.length - 1]) && r.length > 1 ? r.pop() - 1 : -1, sub = r[1] || '', t = TOPICOS[cat];
+  if (sub && !(t.id === 'clientes' && EIXO[sub])) return null;
+  return k >= 0 && k < lugar(cat, sub).lista.length ? { n: 'peca', cat, sub, i: k } : { n: t.folha ? 'folha' : 'galeria', cat, sub, i0: 0 };
+}
+function empurra(a) { a.prof = (history.state?.prof || 0) + 1; history.pushState(a, '', endereco(a)); }
+// põe na tela a base do estado `a` (e tira a que estava): cores e palavra do lugar, depois a galeria em arco ou a folha
+function entraBase(a) {
+  const t = TOPICOS[a.cat];
+  if (Gal.st.ativo && (t.folha || Gal.st.catI !== a.cat)) Gal.sai();
+  if (Folha.st.ativo && !(t.folha && mesma(Folha.st, a))) Folha.sai();
+  base = { cat: a.cat, sub: a.sub || '' };
+  pintaPortal(a.cat);
+  Palavra.poe(lugar(a.cat, a.sub).nome);
+  if (t.folha) { if (!Folha.st.ativo) Folha.entra(a); } else if (!Gal.st.ativo) Gal.entra(a.cat, a.i ?? a.i0 ?? 0);
+}
 function chegou() {
   if (nivel !== 'parede') return;
-  nivel = S.nivel = el.body.dataset.nivel = 'galeria';
+  const a = { n: TOPICOS[Z.cat].folha ? 'folha' : 'galeria', cat: Z.cat, sub: Z.sub || '', i0: Z.i0 };
+  nivel = S.nivel = el.body.dataset.nivel = a.n;
   Z.t = Z.alvo = 1;
   if (zS) { rolaPara(G.yFim, { ja: true }); zS = 0; }       // a parede está grudada: voltar a rolagem ao pé dela não muda nada na tela
   fechaMenu(); trava(true);
   ponteiro.on = false;
-  Gal.entra(Z.cat, Z.i0);
-  if (!semPush) history.pushState({ n: 'galeria', cat: Z.cat, i0: Z.i0, prof: 1 }, '', '#' + TOPICOS[Z.cat].id);
+  entraBase(a);
+  if (!semPush) empurra(a);
   semPush = false;
   trilha();
 }
-function saiGaleria() {
-  Gal.sai();
+function saiDentro() {
+  if (base && base.cat !== Z.cat) { Z.cat = base.cat; Z.origem = origemDe(base.cat); }   // andou por dentro: a placa que encolhe é a do lugar de onde se sai
+  Gal.sai(); Folha.sai(); base = null;
   nivel = S.nivel = el.body.dataset.nivel = 'parede';
   trava(false); trilha();
   if (scrollY > G.yFim) rolaPara(G.yFim, { ja: true });       // nunca voltar para dentro do trecho de mergulho
@@ -665,21 +742,34 @@ function saiGaleria() {
   if (RM) Z.t = 0;
   Z.origem?.focus?.({ preventScroll: true });
 }
+// leva a tela ao estado `a` (voltar e avançar do navegador, e os links internos)
 function aplica(a) {
   document.querySelector('dialog.livro[open]')?.close();   // voltar do navegador com o livro aberto: ele não fica por cima da galeria
   if (a.n === 'parede') {
     if (nivel === 'peca') Peca.fecha(true);
-    if (nivel !== 'parede') saiGaleria();
+    if (nivel !== 'parede') saiDentro();
     if (paraCasa) rolaPara(0);
     paraCasa = false;
-  } else if (nivel === 'parede') { semPush = true; mergulha(a.cat, a.i0 || 0, origemDe(a.cat)); }
-  else if (a.n === 'galeria') Peca.fecha();
-  else if (nivel === 'galeria') Peca.abre(a.i, false);
+    return;
+  }
+  if (nivel === 'parede') { semPush = true; mergulha(a.cat, a.i0 || 0, origemDe(a.cat), a.sub); return; }
+  const outra = !mesma(base, a);
+  if (nivel === 'peca' && (outra || a.n !== 'peca')) Peca.fecha(outra);
+  if (outra) { entraBase(a); nivel = S.nivel = el.body.dataset.nivel = TOPICOS[a.cat].folha ? 'folha' : 'galeria'; }
+  if (a.n === 'peca') Peca.abre(a.i, false);
+  trilha();
+}
+// link interno: guarda onde se estava (a peça da galeria, a rolagem da folha), para o «voltar» devolver o mesmo ponto, e segue
+function ir(a) {
+  if (nivel === 'parede') return mergulha(a.cat, a.i0 || 0, origemDe(a.cat), a.sub);
+  if (nivel === 'galeria') history.replaceState({ ...history.state, i0: Gal.st.idx }, '');
+  if (nivel === 'folha') history.replaceState({ ...history.state, y: Folha.rolagem() }, '');
+  empurra(a); aplica(a);
 }
 function sobe(n) { history.go(-n); }
 function paraParede() { history.go(-(history.state?.prof || 1)); }
 history.scrollRestoration = 'manual';
-const hash0 = location.hash.slice(1).split('/');
+const hash0 = location.hash;
 history.replaceState({ n: 'parede', prof: 0 }, '', location.pathname + location.search);
 addEventListener('popstate', e => aplica(e.state || { n: 'parede', prof: 0 }));
 $('#marca a').addEventListener('click', e => {
@@ -687,11 +777,25 @@ $('#marca a').addEventListener('click', e => {
   if (nivel === 'parede') return rolaPara(0);
   paraCasa = true; paraParede();
 });
+// todo link interno é um <a href="#..." data-ir>: abre em aba nova se a pessoa quiser, e aqui anda sem recarregar
+document.addEventListener('click', e => {
+  const l = e.target.closest?.('a[data-ir]'), a = l && !e.button && !e.ctrlKey && !e.metaKey && !e.shiftKey && deHash(l.getAttribute('href'));
+  if (!a) return;
+  e.preventDefault();
+  if (l.dataset.i0) a.i0 = +l.dataset.i0;
+  if (l.dataset.foco) a.foco = l.dataset.foco;
+  ir(a);
+});
 
+// trilha: Parede › lugar › peça. Na página de um cliente: Parede › Clientes › cliente (na peça dele o «Clientes» sai, para caber no celular)
 function trilha() {
   const it = [['Parede', nivel === 'parede' ? null : paraParede, '']];
-  if (nivel !== 'parede') it.push([TOPICOS[Gal.st.catI].nome, nivel === 'galeria' ? null : () => sobe(1), selo(TOPICOS[Gal.st.catI], Gal.st.catI)]);
-  if (nivel === 'peca') it.push([S.peca.t, null, '']);
+  if (base) {
+    const t = TOPICOS[base.cat], naPeca = nivel === 'peca';
+    if (base.sub && !naPeca) it.push([t.nome, () => ir({ n: 'folha', cat: base.cat, sub: '' }), selo(t, base.cat)]);
+    it.push([lugar(base.cat, base.sub).nome, naPeca ? () => sobe(1) : null, base.sub && !naPeca ? '' : selo(t, base.cat)]);
+    if (naPeca) it.push([S.peca.t, null, '']);
+  }
   el.trilha.replaceChildren(...it.flatMap(([txt, fn, marca], k) => {
     const n = document.createElement(fn ? 'button' : 'span');
     n.innerHTML = marca; n.append(txt);
@@ -715,11 +819,17 @@ function mostra(k) {
   fechaTodas(p);
   if (Math.abs(y - scrollY) < 2) chega(); else rolaPara(y, { fim: chega });
 }
-el.menuLista.innerHTML = TOPICOS.map((t, k) => t.pecas.length
-  ? `<li><a href="#${t.id}" data-k="${k}">${selo(t, k)}${t.nome}</a></li>`
-  : `<li><span class="breve">${selo(t, k)}${t.nome} <small>· em breve</small></span></li>`).join('');
-function fechaMenu() { el.menu.classList.remove('aberto'); el.menuBtn.setAttribute('aria-expanded', 'false'); }
-el.menuBtn.addEventListener('click', () => el.menuBtn.setAttribute('aria-expanded', String(el.menu.classList.toggle('aberto'))));
+// Quatro entradas de primeiro nível (Beto, 07/12/2026): Tópicos, Logomarcas, Clientes, Perfil. «Tópicos» abre a lista deles em fluxo.
+const itemMenu = (t, k) => (t.n
+  ? `<li><a href="#${t.id}" data-k="${k}">${selo(t, k)}${t.longo || t.nome}</a></li>`
+  : `<li><span class="breve">${selo(t, k)}${t.longo || t.nome} <small>· em breve</small></span></li>`);
+el.menuLista.innerHTML = `<li class="grupo"><button type="button" id="menu-top" aria-expanded="false" aria-controls="menu-sub">Tópicos</button>` +
+  `<ul id="menu-sub">${TOPICOS.map((t, k) => (t.folha ? '' : itemMenu(t, k))).join('')}</ul></li>` + TOPICOS.map((t, k) => (t.folha ? itemMenu(t, k) : '')).join('');
+const menuTop = $('#menu-top');
+const abreTopicos = sim => { menuTop.parentNode.classList.toggle('aberto', sim); menuTop.setAttribute('aria-expanded', String(sim)); };
+function fechaMenu() { el.menu.classList.remove('aberto'); el.menuBtn.setAttribute('aria-expanded', 'false'); abreTopicos(false); }
+el.menuBtn.addEventListener('click', () => { const sim = el.menu.classList.toggle('aberto'); el.menuBtn.setAttribute('aria-expanded', String(sim)); if (!sim) abreTopicos(false); });
+menuTop.addEventListener('click', () => abreTopicos(menuTop.getAttribute('aria-expanded') !== 'true'));
 el.menuLista.addEventListener('click', e => {
   const a = e.target.closest('a');
   if (!a) return;
@@ -729,16 +839,43 @@ el.menuLista.addEventListener('click', e => {
 });
 document.addEventListener('click', e => { if (!el.menu.contains(e.target)) fechaMenu(); });
 
-// ---------- galeria em arco (WebGL puro: uma malha, um shader). A peça fica montada numa placa clara.
+// ---------- a palavra gigante atrás de toda página interna (Beto, 07/12/2026). É o nome do lugar (tópico, cliente, «Logomarcas», «Perfil»)
+// em Bitter, com a maiúscula na altura da tela e o pé da letra no pé da tela. Mora numa camada fixa atrás de tudo (#chao), então não
+// tampa texto nem cria rolagem de lado. Anda de lado: na galeria, com os cards (o movimento que já existia); nas páginas que rolam, com a
+// rolagem. Com movimento reduzido fica parada. Os cards por cima são de vidro, e é por eles que se percebe a letra passando.
+const Palavra = (() => {
+  const fant = $('#chao .fantasma'), cx = document.createElement('canvas').getContext('2d');
+  const st = S.gigante = { txt: '', x: 0, corpo: 0, larg: 1, cap: .7 };   // S.palavra já é a palavra pintada na parede
+  function monta() {
+    if (!st.txt) return;
+    cx.font = '800 100px Bitter, Georgia, serif';
+    const m = cx.measureText('H'), H = G.lvh || innerHeight;
+    st.cap = m.actualBoundingBoxAscent / 100 || .7;                        // altura da maiúscula, em fração do corpo
+    st.corpo = H * M.palavra.altura / st.cap;
+    // com line-height 1, a linha de base fica a `base` do topo da caixa; a caixa desce até a linha de base encostar no pé da tela
+    const A = m.fontBoundingBoxAscent / 100 || .93, D = m.fontBoundingBoxDescent / 100 || .27, linha = (1 - A - D) / 2 + A;
+    fant.style.fontSize = st.corpo.toFixed(1) + 'px'; fant.style.bottom = (-(1 - linha) * st.corpo).toFixed(1) + 'px';
+    fant.innerHTML = `<span>${esc(st.txt)}</span>`;
+    st.larg = fant.firstElementChild.offsetWidth || 1;
+    fant.innerHTML = fant.innerHTML.repeat(Math.ceil(innerWidth / st.larg) + 1);   // cópias bastantes para a tela nunca ficar sem letra
+    move(st.x);
+  }
+  function poe(txt) { if (txt !== st.txt) { st.txt = txt; st.x = 0; monta(); } }
+  function move(x) { if (RM) x = 0; st.x = x; fant.style.transform = `translate3d(${(-(((x % st.larg) + st.larg) % st.larg)).toFixed(1)}px,0,0)`; }
+  document.fonts?.addEventListener?.('loadingdone', monta);   // a primeira medida pode ter sido com a fonte reserva
+  return { st, poe, monta, move };
+})();
+
+// ---------- galeria em arco (WebGL puro: uma malha, um shader). A peça fica montada numa placa clara, de vidro (M.gal.vidro).
 const Gal = (() => {
-  const raiz = $('#galeria'), cv = $('#galeria canvas'), fant = $('#galeria .fantasma'), semGL = $('#galeria .sem-gl');
-  const leg = { caixa: $('#galeria .legenda'), conta: $('#galeria .conta'), t: $('#galeria h2'), sub: $('#galeria .sub') };
+  const raiz = $('#galeria'), cv = $('#galeria canvas'), semGL = $('#galeria .sem-gl');
+  const leg = { caixa: $('#galeria .legenda'), conta: $('#galeria .conta'), t: $('#galeria h2'), marca: $('#galeria .marca'), sub: $('#galeria .sub') };
   const cab = { caixa: $('#galeria .g-cab'), selo: $('#galeria .g-cab .selo'), nome: $('#galeria .g-cab b') }, dica = $('#galeria .g-dica');
   const btn = $('#abrir'), segue = $('#segue');
   const st = { ativo: false, catI: 0, x: 0, v: 0, bojo: 0, split: 0, intro: 0, introAlvo: 0, alvoFixo: null, arr: null, idx: -1, escala: 1, escalaMax: 1, gl: false, quadros: 0, texturas: 0 };
   S.galeria = st;
   let gl = null, u = {}, nIdx = 0, itens = [], novo = true;
-  let W = 0, H = 0, sw = 0, sh = 0, esp = 1, cyS = 0, passo = .14, R = 1, sig = 1, segW = 1;
+  let W = 0, H = 0, sw = 0, sh = 0, esp = 1, cyS = 0, passo = .14, R = 1, sig = 1;
   const sg = { x: 0, y: 0, ax: 0, ay: 0, s: .3, as: .3, on: false, rot: '' };
   const texs = new Map(), filaTex = [];   // uma textura sobe para a GPU por quadro, para não engasgar
 
@@ -756,12 +893,12 @@ void main(){
   gl_Position=vec4(p.x/(uRes.x*0.5),-p.y/(uRes.y*0.5),0.0,1.0);
 }`;
   const FS = `precision mediump float;
-uniform sampler2D uT; uniform vec4 uI; uniform float uSplit,uAlfa,uAfunda,uSomb; uniform vec3 uPapel,uChao;
+uniform sampler2D uT; uniform vec4 uI; uniform float uSplit,uAlfa,uAfunda,uFundo,uVidro,uSomb; uniform vec3 uPapel,uChao;
 varying vec2 vUv; varying float vK;
-vec3 folha(vec2 uv){
+vec4 folha(vec2 uv){
   vec2 t=(uv-uI.xy)/uI.zw;
   vec2 d=step(vec2(0.0),t)*step(t,vec2(1.0));
-  return mix(uPapel,texture2D(uT,clamp(t,0.0,1.0)).rgb,d.x*d.y);
+  return vec4(mix(uPapel,texture2D(uT,clamp(t,0.0,1.0)).rgb,d.x*d.y),d.x*d.y);
 }
 void main(){
   if(uSomb>0.5){
@@ -772,12 +909,14 @@ void main(){
     return;
   }
   vec2 o=vec2(uSplit,0.0);
-  vec3 c=vec3(folha(vUv+o).r,folha(vUv).g,folha(vUv-o).b);
+  vec4 m=folha(vUv);
+  vec3 c=vec3(folha(vUv+o).r,m.g,folha(vUv-o).b);
   vec2 b=min(vUv,1.0-vUv);
   c*=0.9+0.1*smoothstep(0.0,0.014,min(b.x,b.y));
-  c=mix(c,uChao,uAfunda);
-  gl_FragColor=vec4(c*uAlfa,uAlfa);
-}`;
+  c=mix(c,uChao,uAfunda+uFundo*(1.0-m.a));
+  float al=uAlfa*mix(uVidro,1.0,m.a);
+  gl_FragColor=vec4(c*al,al);
+}`;   // m.a = 1 dentro da imagem da peça: ali a opacidade é sempre 1 e, parada, nada escurece a peça. O vidro (uVidro) e o afundar dos painéis de lado (uFundo) são só da moldura
 
   function initGL() {
     try { gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true }); } catch { gl = null; }
@@ -787,7 +926,7 @@ void main(){
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
     gl.useProgram(pr);
-    for (const n of ['uRes', 'uC', 'uS', 'uRot', 'uBojo', 'uSig', 'uA', 'uB', 'uCy', 'uSomb', 'uT', 'uI', 'uSplit', 'uAlfa', 'uAfunda', 'uPapel', 'uChao']) u[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['uRes', 'uC', 'uS', 'uRot', 'uBojo', 'uSig', 'uA', 'uB', 'uCy', 'uSomb', 'uT', 'uI', 'uSplit', 'uAlfa', 'uAfunda', 'uFundo', 'uVidro', 'uPapel', 'uChao']) u[n] = gl.getUniformLocation(pr, n);
     const NX = 16, NY = 4, vs = [], is = [];
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) vs.push(i / NX - .5, j / NY - .5);
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; is.push(a, b, c, b, d, c); }
@@ -848,7 +987,7 @@ void main(){
     if (!raiz.hidden && itens.length) {
       // a legenda mais alta do tópico, medida peça a peça (o texto mais longo em letras nem sempre é o que mais quebra linha)
       hLeg = 0;
-      for (const it of itens) { leg.t.textContent = it.t; leg.sub.textContent = sub(it); hLeg = Math.max(hLeg, leg.caixa.offsetHeight); }
+      for (const it of itens) { poeLeg(it); hLeg = Math.max(hLeg, leg.caixa.offsetHeight); }
       st.idx = -1; legenda();
       // só conta o que está visível e no meio da tela (no computador a dica fica no canto e o botão some)
       const noMeio = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return cs.display !== 'none' && cs.opacity !== '0' && r.left < W * .7 && r.right > W * .3 ? r.top : H; };
@@ -865,9 +1004,7 @@ void main(){
     cyS = meio - H / 2;
     leg.caixa.style.top = Math.round(meio + sh / 2 + 22) + 'px';
     st.caixas = { topo, chao, faixa, sw, sh, hLeg, legTopo: Math.round(meio + sh / 2 + 22) };   // para o teste
-    fant.style.top = Math.round(H / 2 + cyS) + 'px';
     if (gl) { gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uSig, sig); gl.uniform1f(u.uCy, cyS); }
-    segW = fant.firstElementChild ? fant.firstElementChild.offsetWidth : 1;
     novo = true;
   }
 
@@ -887,7 +1024,7 @@ void main(){
     const n = itens.length, c0 = Math.round(st.x), hn = Math.ceil(W / 2 / esp) + 2, g = M.gal, ks = [];
     for (let k = c0 - hn; k <= c0 + hn; k++) ks.push(k);
     ks.sort((a, b) => Math.abs(b - st.x) - Math.abs(a - st.x));           // de fora para o meio: o do centro por cima
-    gl.uniform1f(u.uBojo, st.bojo); gl.uniform1f(u.uA, g.bojoA); gl.uniform1f(u.uB, g.bojoB); gl.uniform1f(u.uSplit, st.split * g.split);
+    gl.uniform1f(u.uBojo, st.bojo); gl.uniform1f(u.uA, g.bojoA); gl.uniform1f(u.uB, g.bojoB); gl.uniform1f(u.uSplit, st.split * g.split); gl.uniform1f(u.uVidro, g.vidro);
     for (const k of ks) {
       const d = k - st.x, ei = out3(clamp(st.intro * 1.7 - Math.abs(d) * .22));
       if (ei <= 0) continue;
@@ -895,22 +1032,30 @@ void main(){
       const w = Math.exp(-(cx * cx) / (sig * sig)), cr = lerp(.62, 1, ei), t = tex(it), h = alt(it.ar);
       gl.uniform2f(u.uC, cx, cy); gl.uniform1f(u.uRot, ang); gl.uniform1f(u.uAlfa, ei);
       gl.uniform1f(u.uSomb, 1); gl.uniform2f(u.uS, sw * cr * 1.3, h * cr * 1.24);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
       gl.uniform1f(u.uSomb, 0); gl.uniform2f(u.uS, sw * cr, h * cr);
-      gl.uniform4fv(u.uI, caixa(it.ar, h)); gl.uniform1f(u.uAfunda, st.bojo * (1 - w) * .36 + (1 - w) * .12);
+      gl.uniform4fv(u.uI, caixa(it.ar, h)); gl.uniform1f(u.uAfunda, st.bojo * (1 - w) * .36); gl.uniform1f(u.uFundo, (1 - w) * .12);
       gl.bindTexture(gl.TEXTURE_2D, t.t);
+      gl.blendFunc(gl.ONE, gl.ZERO);   // o painel substitui o que há debaixo dele (a própria sombra): através do vidro vê-se a palavra, não a sombra
       gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
     }
     poda();
   }
 
-  const sub = it => [it.cli, it.proj, it.a, it.fmt].filter(Boolean).join(' · ');
+  // a peça no tópico vem marcada com projeto e cliente («Jovem Senador · Senado Federal»), e a marca é o link para o outro eixo
+  function poeLeg(it) {
+    const m = [it.proj, it.cli].filter(Boolean).join(' · ');
+    leg.t.textContent = it.t; leg.sub.textContent = [it.a, it.fmt].filter(Boolean).join(' · ');
+    leg.marca.textContent = m; leg.marca.href = hrefCli(it); leg.marca.dataset.foco = it.cli;
+    leg.marca.setAttribute('aria-label', `${m}: ver ${ATEND.has(it.cli) ? 'em Clientes atendidos' : 'a página do cliente'}`);
+  }
   function legenda() {
     const n = itens.length, i = mod(Math.round(st.x), n);
     if (i === st.idx) return;
     st.idx = i;
     const it = itens[i];
-    leg.conta.textContent = `${pad(i + 1)} / ${pad(n)}`; leg.t.textContent = it.t; leg.sub.textContent = sub(it);
+    leg.conta.textContent = `${pad(i + 1)} / ${pad(n)}`; poeLeg(it);
     btn.setAttribute('aria-label', 'Abrir: ' + it.t);
   }
 
@@ -963,7 +1108,7 @@ void main(){
     st.quadros++;
     legenda();
     leg.caixa.style.opacity = (st.intro * (1 - .75 * st.bojo)).toFixed(3);
-    fant.style.transform = `translate3d(${(-mod(st.x * esp * .4, segW) - segW).toFixed(1)}px,-50%,0)`;
+    Palavra.move(st.x * esp * M.palavra.gal);
     desenha();
   }
 
@@ -973,7 +1118,6 @@ void main(){
     itens = t.pecas;
     raiz.hidden = false; raiz.setAttribute('aria-label', 'Galeria: ' + t.nome);
     cab.selo.innerHTML = Sinais.svg(t.id, 11 + catI, { j: 1 }); cab.nome.textContent = t.nome;
-    fant.innerHTML = `<span>${t.nome}</span>`.repeat(6);
     medir(); legenda();
     for (let d = -2; d <= 2; d++) tex(itens[mod(i0 + d, itens.length)]);
     requestAnimationFrame(() => { if (!st.ativo) return; raiz.classList.add('viva'); btn.focus({ preventScroll: true }); });
@@ -994,7 +1138,7 @@ void main(){
 
   // arrastar, arremessar, tocar
   raiz.addEventListener('pointerdown', e => {
-    if (!st.ativo || e.button || e.target.closest('button')) return;
+    if (!st.ativo || e.button || e.target.closest('button, a')) return;
     raiz.setPointerCapture(e.pointerId);
     st.arr = { id: e.pointerId, ux: e.clientX, uy: e.clientY, ut: e.timeStamp, t0: e.timeStamp, v: 0, andou: 0 };
     st.alvoFixo = null; st.v = 0; raiz.classList.add('arrastando');
@@ -1043,16 +1187,99 @@ void main(){
   return { st, medir, quadro, entra, sai, passoPara, abrePeca, centra, retImagem };
 })();
 
-// ---------- página da peça: a imagem voa do painel para a placa clara; páginas internas descem na coluna do texto
+// ---------- folha: a página interna que rola, com os cards em fluxo (nada de lista com rolagem própria: a lista cresce e a página rola).
+// Serve a Logomarcas, a Clientes (a lista, a página de um cliente e «Clientes atendidos») e ao Perfil. Os cards são de vidro: claro
+// (--vidro) onde há peça, escuro (--vidro-e) onde há texto claro. A imagem da peça fica inteira, sem véu.
+const Folha = (() => {
+  const raiz = $('#folha'), corpo = $('#folha-corpo'), tit = $('#folha-t');
+  const st = S.folha = { ativo: false, cat: -1, sub: '' };
+  const tem = it => !!(it.livro && window.LIVROS?.[it.livro]);   // a peça tem livro para folhear (na marca: o manual de identidade visual)
+  const selinho = (t, sinal, k) => `<span class="selo" style="--cor:${t.cor};--tinta:${t.tinta}" aria-hidden="true">${Sinais.svg(sinal, 11 + k, { j: 1 })}</span>`;
+  // card de peça: a moldura é de vidro, a imagem é a peça inteira. `i` é a posição na fila do lugar (é o que o endereço da peça leva)
+  function cartao(a, it, i, linha) {
+    const manual = it.top === 'logos' && tem(it) ? `<span class="c-manual">${Sinais.svg('livreto', 5, { j: 1 })}Manual de identidade visual · ${window.LIVROS[it.livro].n} páginas</span>` : '';
+    return `<a class="cartao" href="${endereco({ ...a, n: 'peca', i })}" data-ir data-i="${i}" data-img="${it.img}"><span class="c-img"><img loading="lazy" decoding="async" draggable="false" src="img/${it.img}-g.webp" alt="" style="aspect-ratio:${it.ar};${it.ar >= 1 ? 'width:100%' : 'height:100%'}"></span>` +
+      `<b class="c-t">${esc(it.t)}</b><span class="c-m">${esc(linha.filter(Boolean).join(' · '))}</span>${manual}</a>`;
+  }
+  // um grupo de peças: cabeçalho de vidro escuro (nome, contagem, o que o Beto fez, e o link para o tópico) e os cards
+  function grupo(a, g, i0, j) {
+    const tops = g.t ? [g.t] : [...new Set(g.pecas.map(p => TOPICOS[K[p.top]]))], fiz = g.t ? FIZ[g.cli + '/' + g.proj] : FIZ[g.cli];
+    const nome = g.t ? [g.t.longo || g.t.nome, g.proj].filter(Boolean).join(' · ') : g.cli;
+    const vai = tops.map(t => `<a class="g-ir" href="#${t.id}" data-ir${t.folha ? '' : ` data-i0="${t.itens.indexOf(g.pecas.find(p => p.top === t.id))}"`}>Ver em ${t.nome}</a>`).join('');
+    return `<section class="grupo" aria-labelledby="g-${j}"${g.t ? '' : ` data-cli="${esc(g.cli)}"`}><header class="g-cabeca vidro-e">${g.t ? selinho(g.t, g.t.id, K[g.t.id]) : ''}<h3 id="g-${j}">${esc(nome)}</h3>` +
+      `<small>${plural(g.pecas.length, 'peça', 'peças')}</small>${vai}${fiz ? `<p class="g-fiz">${esc(fiz)}</p>` : ''}</header>` +
+      `<div class="cartoes">${g.pecas.map((p, k) => cartao(a, p, i0 + k, g.t ? [p.a, p.fmt] : [TOPICOS[K[p.top]].nome, p.a, p.fmt])).join('')}</div></section>`;
+  }
+  function grupos(a, gs) { let i = 0; return gs.map((g, j) => { const h = grupo(a, g, i, j); i += g.pecas.length; return h; }).join(''); }
+  function clientes(t) {
+    const li = (href, sinal, nome, linha) => `<li><a class="cli-c vidro-e" href="${href}" data-ir>${selinho(t, sinal, K.clientes)}<b>${esc(nome)}</b><small>${esc(linha)}</small></a></li>`;
+    return `<ul class="rol">${CLIENTES.map(c => { const E = EIXO[slug(c)]; return li('#clientes/' + slug(c), sinalDe('', c), c, plural(E.lista.length, 'peça', 'peças') + ' · ' + [...new Set(E.grupos.map(g => g.t.nome))].join(', ')); }).join('')}` +
+      (ATEND.size ? li('#clientes/atendidos', 'clientes', 'Clientes atendidos', `${plural(ATEND.size, 'cliente', 'clientes')} · ${plural(EIXO.atendidos.lista.length, 'peça', 'peças')}`) : '') + '</ul>';
+  }
+  // o currículo: só o que está em ../comum/perfil.js (sem telefone, sem e-mail). Nome de cliente que tem página vira link para ela
+  function perfil(P) {
+    const liga = n => (EIXO[slug(n)] ? `<a href="#clientes/${slug(n)}" data-ir>${esc(n)}</a>` : esc(n)), h = (id, txt) => `<h3 id="pf-${id}">${txt}</h3>`;
+    return `<div class="pf"><div class="pf-a">` +
+      `<section class="vidro-e"><p class="pf-cham">${esc(P.chamada)}</p><p>${esc(P.resumo)}</p><p class="pf-links">${P.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.rotulo)}<span class="so-leitor"> (abre em outra aba)</span></a>`).join('')}</p></section>` +
+      `<section class="vidro-e" aria-labelledby="pf-exp">${h('exp', 'Experiência')}<ol class="pf-exp">${P.experiencia.map(e => `<li><span class="q">${esc(e.quando)}</span><b>${liga(e.onde)}</b><span class="c">${esc(e.cargo)}</span>${e.texto ? `<p>${esc(e.texto)}</p>` : ''}</li>`).join('')}</ol>` +
+      `<p class="pf-nota">${esc(P.anteriores)}</p><p class="pf-nota">${esc(P.outros)}</p></section></div><div class="pf-b">` +
+      `<section class="vidro-e" aria-labelledby="pf-esp">${h('esp', 'Especialidades')}<ul class="pf-tags">${P.especialidades.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` +
+      `<section class="vidro-e" aria-labelledby="pf-fer">${h('fer', 'Ferramentas')}<dl class="pf-dl">${P.ferramentas.map(f => `<div><dt>${esc(f.grupo)}</dt><dd>${esc(f.itens.join(' · '))}</dd></div>`).join('')}</dl></section>` +
+      `<section class="vidro-e" aria-labelledby="pf-for">${h('for', 'Formação')}<ul class="pf-for">${P.formacao.map(f => `<li><b>${esc(f.curso)}</b><span>${esc([f.onde, f.quando].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></section>` +
+      `<section class="vidro-e" aria-labelledby="pf-aut">${h('aut', 'Projetos autorais')}<p class="pf-cham">${P.autorais.nomes.map(liga).join(' · ')}</p><p>${esc(P.autorais.texto)}</p></section></div></div>`;
+  }
+  function entra(a) {
+    const t = TOPICOS[a.cat], L = lugar(a.cat, a.sub), E = a.sub ? EIXO[a.sub] : null;
+    Object.assign(st, { ativo: true, cat: a.cat, sub: a.sub || '' });
+    let olho = t.nome, nome = L.nome, sub = '', html = '';
+    if (t.id === 'logos') {
+      const com = t.itens.filter(tem).length;
+      olho = 'Tópico'; sub = t.conta + (com ? ` · ${com} com manual de identidade visual para folhear` : '');
+      html = `<div class="cartoes marcas">${t.itens.map((p, i) => cartao(a, p, i, [p.cli, p.a, p.mais.length ? plural(p.mais.length + 1, 'versão', 'versões') : ''])).join('')}</div>`;
+    } else if (t.id === 'perfil') {
+      nome = PERFIL.nome; sub = `${esc(PERFIL.titulo)}<br>${esc(PERFIL.local)} · Designer desde ${PERFIL.desde}`; html = perfil(PERFIL);
+    } else if (!E) {
+      olho = 'Por cliente'; sub = `${plural(CLIENTES.length, 'cliente com página própria', 'clientes com página própria')}` + (ATEND.size ? ` · ${ATEND.size} em «Clientes atendidos»` : ''); html = clientes(t);
+    } else if (a.sub === 'atendidos') {
+      olho = 'Clientes'; sub = `${plural(E.grupos.length, 'cliente', 'clientes')} · ${plural(E.lista.length, 'peça', 'peças')}`; html = grupos(a, E.grupos);
+    } else {
+      const nt = new Set(E.lista.map(p => p.top)).size;
+      olho = 'Cliente'; sub = `${plural(E.lista.length, 'peça', 'peças')} em ${plural(nt, 'tópico', 'tópicos')}` + (FIZ[E.nome] ? `<br>${esc(FIZ[E.nome])}` : ''); html = grupos(a, E.grupos);
+    }
+    $('#folha-selo').innerHTML = Sinais.svg(t.id, 11 + a.cat, { j: 1 });
+    $('#folha-olho').textContent = olho; tit.textContent = nome; $('#folha-sub').innerHTML = sub;
+    corpo.innerHTML = html;
+    raiz.hidden = false; raiz.inert = false; raiz.setAttribute('aria-label', nome);
+    const alvo = a.foco && [...corpo.querySelectorAll('.grupo')].find(g => g.dataset.cli === a.foco);   // veio da marca de uma peça: abre já no cliente dela
+    raiz.scrollTop = alvo ? Math.max(0, alvo.offsetTop - 12) : a.y || 0;
+    Palavra.move(raiz.scrollTop * M.palavra.rola);
+    requestAnimationFrame(() => { if (!st.ativo) return; raiz.classList.add('viva'); (alvo?.querySelector('a') || tit).focus({ preventScroll: true }); });
+  }
+  function sai() {
+    if (!st.ativo) return;
+    st.ativo = false; raiz.classList.remove('viva');
+    setTimeout(() => { if (!st.ativo) { raiz.hidden = true; corpo.innerHTML = ''; } }, 320);
+  }
+  const card = i => corpo.querySelector(`.cartao[data-i="${i}"]`);
+  // onde a imagem do card i está na tela (a página da peça nasce dela), ou null se o card não está à vista
+  function ret(i) {
+    const r = card(i)?.querySelector('img').getBoundingClientRect();
+    return r && r.width > 4 && r.bottom > 0 && r.top < innerHeight ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+  }
+  raiz.addEventListener('scroll', () => { if (st.ativo && nivel === 'folha') Palavra.move(raiz.scrollTop * M.palavra.rola); }, { passive: true });
+  return { st, entra, sai, ret, rolagem: () => raiz.scrollTop, foca: i => card(i)?.focus() };
+})();
+
+// ---------- página da peça: a imagem voa do painel para a placa clara; páginas internas descem na coluna do texto.
+// A peça abre por cima da base em que se está (galeria de um tópico ou folha), e «próxima peça» anda na fila desse lugar
 const Peca = (() => {
   const raiz = $('#peca'), img = $('#peca-img'), prova = $('#peca .prova'), btLivro = $('#peca-livro');
-  let i = 0, livro = null;   // livro: a peça aberta, se ela tem páginas para folhear
+  let i = 0, livro = null, x0 = 0;   // livro: a peça aberta, se ela tem páginas para folhear; x0: onde a palavra estava quando a peça abriu
   $('#peca-livro .selo').innerHTML = Sinais.svg('livreto', 5, { j: 1 });
   // o simulador é o módulo comum (../comum/livro.js): um <dialog> por cima de tudo, que devolve o foco ao botão ao fechar
   const folheia = () => { if (livro) window.abrirLivro(livro.livro, { titulo: livro.t, origem: btLivro }); };
   btLivro.addEventListener('click', folheia);
   img.addEventListener('click', folheia);
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // carrossel de post: a tira é rolagem nativa com encaixe (arrasto no toque sai de graça). Setas, bolinhas e teclado só mandam rolar;
   // contador e bolinhas leem a rolagem, então acompanham qualquer um dos caminhos
   const trilho = $('#peca-trilho'), pts = $('#car-pts'), aviso = $('#peca-aviso'), setas = [$('#car-ant'), $('#car-seg')];
@@ -1071,11 +1298,11 @@ const Peca = (() => {
   setas.forEach((b, j) => b.addEventListener('click', () => slidePara(slide + (j ? 1 : -1))));
   pts.addEventListener('click', e => { const b = e.target.closest('button'); if (b) slidePara([...pts.children].indexOf(b)); });
   function enche(k) {
-    const cat = Gal.st.catI, c = TOPICOS[cat], it = c.pecas[k];
+    const L = lugar(base.cat, base.sub), it = L.lista[k], c = TOPICOS[base.cat], tp = TOPICOS[K[it.top]];   // c: a entrada em que se está (cor e selo); tp: o tópico da peça
     // ponytail: o carrossel é reconhecido pela palavra que gera_img.py põe no formato («Post de Instagram · carrossel de 5»), só nos posts
     // de rede social. Se o rótulo mudar, gravar um campo próprio (car: true) em gera_img.py e ler aqui.
     const car = /carrossel/.test(it.fmt) && it.mais.length ? it.mais : null;
-    i = k; S.peca = { i: k, t: it.t };
+    i = k; S.peca = { i: k, t: it.t, img: it.img };
     while (img.nextSibling) img.nextSibling.remove();
     prova.classList.remove('voa'); prova.classList.toggle('car', !!car);
     nCar = car ? car.length + 1 : 0; slide = -1;
@@ -1088,23 +1315,27 @@ const Peca = (() => {
     img.src = `img/${it.img}-g.webp`; img.alt = it.t; img.style.aspectRatio = it.ar;
     const cheia = new Image();                                        // a de 1200 px entra quando chegar
     cheia.src = `img/${it.img}.webp`;
-    cheia.decode().then(() => { if (S.peca && S.peca.i === k && Gal.st.catI === cat) img.src = cheia.src; }, () => {});
+    cheia.decode().then(() => { if (S.peca && S.peca.img === it.img) img.src = cheia.src; }, () => {});
     prova.classList.toggle('larga', it.ar > 1.25); prova.style.setProperty('--ar', it.ar);
     $('#peca-leg').textContent = it.leg || (it.mais.length && !car ? 'capa' : it.fmt);
-    $('#peca-selo').innerHTML = Sinais.svg(c.id, 11 + cat, { j: 1 });
-    $('#peca-olho').textContent = `${c.nome} · ${pad(k + 1)} / ${pad(c.pecas.length)}`;
+    $('#peca-selo').innerHTML = Sinais.svg(c.id, 11 + base.cat, { j: 1 });
+    $('#peca-olho').textContent = `${L.nome} · ${pad(k + 1)} / ${pad(L.lista.length)}`;
     $('#peca-t').textContent = it.t;
+    volta.textContent = c.folha ? 'Voltar à lista' : 'Voltar à galeria';
     const lv = window.abrirLivro && it.livro && window.LIVROS?.[it.livro];
     livro = lv ? it : null;
     $('#peca-livro-p').hidden = !lv; raiz.classList.toggle('com-livro', !!lv);
-    if (lv) $('#peca-livro-t').textContent = `Folhear · ${lv.n} páginas`;
+    if (lv) $('#peca-livro-t').textContent = it.top === 'logos' ? `Manual de identidade visual · folhear ${lv.n} páginas` : `Folhear · ${lv.n} páginas`;
     const fiz = FIZ[it.cli + '/' + it.proj] || FIZ[it.cli];
-    const linhas = [['Cliente', it.cli], ['Projeto', it.proj], ['Ano', it.a], ['Formato', it.fmt]].filter(l => l[1]);
-    $('#peca-ficha').innerHTML = linhas.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('') + (fiz ? '' : '<div><dt>O que o Beto fez</dt><dd class="falta">a descrever</dd></div>');
+    // os dois eixos: no tópico (e em Logomarcas) o cliente é link para a página dele; na página do cliente, o tópico é link para a galeria, já nesta peça
+    const liga = (href, txt, extra) => `<a href="${href}" data-ir${extra}>${esc(txt)}</a>`;
+    const linhas = [['Cliente', it.cli, base.sub ? '' : liga(hrefCli(it), it.cli, ` data-foco="${esc(it.cli)}"`)], ['Projeto', it.proj],
+      ['Tópico', base.sub ? tp.longo || tp.nome : '', liga('#' + tp.id, tp.longo || tp.nome, tp.folha ? '' : ` data-i0="${tp.itens.indexOf(it)}"`)], ['Ano', it.a], ['Formato', it.fmt]].filter(l => l[1]);
+    $('#peca-ficha').innerHTML = linhas.map(([a, b, link]) => `<div><dt>${a}</dt><dd>${link || esc(b)}</dd></div>`).join('') + (fiz ? '' : '<div><dt>O que o Beto fez</dt><dd class="falta">a descrever</dd></div>');
     $('#peca-txt').innerHTML = (fiz ? esc(fiz) : '') + (it.cli === 'Notecar' ? ' <a href="../caso/notecar/index.html" target="_blank" rel="noopener">Ver o case completo do Notecar</a>' : '');
     $('#peca-txt').hidden = !fiz && it.cli !== 'Notecar';
     $('#peca-dentro').innerHTML = it.mais.length && !car   // as imagens do carrossel já estão na tira; «por dentro» é das peças de várias páginas
-      ? '<p class="nota" aria-hidden="true">por dentro</p>' + it.mais.map(m => `<figure style="--ar:${m.ar}"><img loading="lazy" decoding="async" src="img/${m.img}.webp" alt="${esc(it.t)}: ${esc(m.leg)}" style="aspect-ratio:${m.ar}"><figcaption>${esc(m.leg)}</figcaption></figure>`).join('')
+      ? `<p class="nota" aria-hidden="true">${it.top === 'logos' ? 'outras versões' : 'por dentro'}</p>` + it.mais.map(m => `<figure style="--ar:${m.ar}"><img loading="lazy" decoding="async" src="img/${m.img}.webp" alt="${esc(it.t)}: ${esc(m.leg)}" style="aspect-ratio:${m.ar}"><figcaption>${esc(m.leg)}</figcaption></figure>`).join('')
       : '';
   }
   function voa(de, volta) {
@@ -1115,35 +1346,42 @@ const Peca = (() => {
     const a = img.animate(volta ? kf.reverse() : kf, { duration: volta ? 420 : 640, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
     if (!volta) a.finished.then(() => prova.classList.remove('voa'), () => {});
   }
+  const volta = $('#peca-volta'), fundos = [$('#galeria'), $('#folha')];
   function abre(k, push = true) {
-    if (nivel !== 'galeria') return;
+    if (!base || nivel === 'peca' || !lugar(base.cat, base.sub).lista[k]) return;
+    const de = nivel === 'galeria' ? Gal.retImagem(k) : Folha.ret(k);   // de onde a imagem voa: do painel da galeria ou do card da folha
     enche(k);
     nivel = S.nivel = el.body.dataset.nivel = 'peca';
-    if (push) history.pushState({ n: 'peca', cat: Gal.st.catI, i: k, prof: 2 }, '', `#${TOPICOS[Gal.st.catI].id}/${k + 1}`);
+    if (push) empurra({ n: 'peca', cat: base.cat, sub: base.sub, i: k });
     trilha();
-    raiz.hidden = false; raiz.scrollTop = 0; $('#galeria').inert = true;
-    const de = Gal.retImagem(k);
-    requestAnimationFrame(() => { raiz.classList.add('aberta'); if (!RM) voa(de, false); $('#peca-volta').focus({ preventScroll: true }); });
+    raiz.hidden = false; raiz.scrollTop = 0; x0 = Palavra.st.x;
+    for (const f of fundos) f.inert = true;
+    requestAnimationFrame(() => { raiz.classList.add('aberta'); if (!RM && de) voa(de, false); volta.focus({ preventScroll: true }); });
   }
+  // direto: sem o voo de volta (a base vai mudar, ou o voltar do navegador pulou níveis)
   function fecha(direto) {
     if (nivel !== 'peca') return;
-    nivel = S.nivel = el.body.dataset.nivel = 'galeria'; S.peca = null;
-    $('#galeria').inert = false;
-    trilha(); Gal.centra(i);
-    if (!RM && !direto && raiz.scrollTop < 40) voa(Gal.retImagem(i), true);
+    const gal = !TOPICOS[base.cat].folha;
+    nivel = S.nivel = el.body.dataset.nivel = gal ? 'galeria' : 'folha'; S.peca = null;
+    for (const f of fundos) f.inert = false;
+    trilha(); Palavra.move(x0);
+    if (gal) Gal.centra(i); else if (!direto) Folha.foca(i);   // na folha, o foco volta ao card da peça em que se estava (e a página rola até ele)
+    if (!RM && !direto && gal && raiz.scrollTop < 40) voa(Gal.retImagem(i), true);
     raiz.classList.remove('aberta');
     setTimeout(() => { if (nivel !== 'peca') { raiz.hidden = true; img.getAnimations().forEach(a => a.cancel()); } }, direto ? 0 : 440);
   }
-  const volta = $('#peca-volta');
+  raiz.addEventListener('scroll', () => { if (nivel === 'peca') Palavra.move(x0 + raiz.scrollTop * M.palavra.rola); }, { passive: true });
   volta.addEventListener('click', () => sobe(1));
-  // passa de peça dentro do tópico, para a frente ou para trás (dá a volta nas pontas, como a galeria). Botões e setas do teclado
+  // passa de peça dentro da fila do lugar (tópico, cliente, marcas), para a frente ou para trás (dá a volta nas pontas, como a galeria). Botões e setas do teclado
   function passa(d) {
-    const c = TOPICOS[Gal.st.catI], n = c.pecas.length, k = (i + d + n) % n;
-    if (nivel !== 'peca' || n < 2) return;
+    if (nivel !== 'peca') return;
+    const fila = lugar(base.cat, base.sub).lista, n = fila.length, k = (i + d + n) % n;
+    if (n < 2) return;
     raiz.classList.add('troca'); img.getAnimations().forEach(a => a.cancel());
     enche(k); raiz.scrollTop = 0; trilha();
-    history.replaceState({ n: 'peca', cat: Gal.st.catI, i: k, prof: 2 }, '', `#${c.id}/${k + 1}`);
-    aviso.textContent = `Peça ${k + 1} de ${n}: ${c.pecas[k].t}`;
+    const a = { ...history.state, i: k };
+    history.replaceState(a, '', endereco(a));
+    aviso.textContent = `Peça ${k + 1} de ${n}: ${fila[k].t}`;
     const f = document.activeElement;   // o foco não pode ficar num botão que sumiu com a peça anterior (Folhear, bolinha do carrossel)
     if (!f || f === el.body || f.closest('[hidden]')) volta.focus({ preventScroll: true });
     requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.remove('troca')));
@@ -1155,7 +1393,7 @@ const Peca = (() => {
 
 addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    if (nivel === 'peca') sobe(1); else if (nivel === 'galeria') paraParede(); else { fechaMenu(); fechaTodas(); }
+    if (nivel !== 'parede') sobe(1); else { fechaMenu(); fechaTodas(); }   // dentro, Esc recua um passo (como o voltar do navegador)
     return;
   }
   if (e.altKey || e.ctrlKey || e.metaKey) return;   // atalho do navegador (Alt+← é «voltar»): não é nosso
@@ -1207,6 +1445,7 @@ addEventListener('resize', () => {
   if (el.html.clientWidth === larguraAnt && TOQUE) { G.vh = innerHeight; Gal.medir(); return; }   // barra de endereço do celular entrando e saindo
   larguraAnt = el.html.clientWidth;
   if (nivel === 'parede') { monta(); chegada(); } else { const y = scrollY; monta(); scrollTo(0, Math.min(y, G.yFim)); Gal.medir(); }
+  Palavra.monta();
 });
 if (M.glifos) document.fonts?.load('66px "Linear A"', String.fromCodePoint(GLIFOS[0])).then(() => el.placas.classList.add('glifos'), () => {});   // ver .gl em estilo.css
 // o nome só é fatiado com as fontes na mão (sem isso sairia em Georgia); a abertura parte de lá. Se a fonte falhar, segue com a reserva
@@ -1215,12 +1454,11 @@ const comFontes = () => { fontes = true; pintaNome(); };
 if (!RM && window.Lenis) lenis = new Lenis({ lerp: .11, smoothWheel: true });
 requestAnimationFrame(laco);
 
-// link direto: #editorial abre a galeria; #editorial/3 abre a peça
-const cat0 = TOPICOS.findIndex(t => t.id === hash0[0] && t.pecas.length);
-if (cat0 >= 0) {
-  Object.assign(Z, { cat: cat0, i0: 0, origem: origemDe(cat0), t: 1, alvo: 1, sujo: true });
-  pintaPortal(cat0); medeOrigem();
-  const k = parseInt(hash0[1], 10) - 1;
-  if (k >= 0 && k < TOPICOS[cat0].pecas.length) setTimeout(() => { Gal.centra(k); Peca.abre(k); }, 60);
+// link direto: #editorial abre a galeria e #editorial/3 a peça; #clientes/senado-federal, #clientes/atendidos, #logos e #perfil abrem a folha
+const a0 = deHash(hash0);
+if (a0) {
+  Object.assign(Z, { cat: a0.cat, sub: a0.sub, i0: a0.i || 0, origem: origemDe(a0.cat), t: 1, alvo: 1, sujo: true });
+  pintaPortal(a0.cat); medeOrigem();
+  if (a0.n === 'peca') setTimeout(() => Peca.abre(a0.i), 60);
 }
 })();

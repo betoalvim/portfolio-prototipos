@@ -24,8 +24,9 @@
 
 <header id="cabeca">
   <h1 id="marca"><a href="./">Beto Alvim</a></h1>
-  <nav id="menu" aria-label="Tópicos">
-    <button id="menu-btn" type="button" aria-expanded="false" aria-controls="menu-lista">Tópicos</button>
+  <!-- quatro entradas de primeiro nível (Beto, 07/12/2026): Tópicos (abre a lista deles), Logomarcas, Clientes, Perfil. Montado pelo app.js -->
+  <nav id="menu" aria-label="Seções">
+    <button id="menu-btn" type="button" aria-expanded="false" aria-controls="menu-lista">Menu</button>
     <ul id="menu-lista"></ul>
   </nav>
   <nav id="trilha" aria-label="Onde você está"></nav>
@@ -47,19 +48,37 @@
 <p class="dica" id="dica-b" aria-hidden="true"></p>
 <div id="portal" aria-hidden="true"><div class="p-sinal"></div><div id="banho"></div></div>
 
+<!-- o chão de toda página interna (galeria, peça, cliente, logomarcas, perfil) e, atrás dos cards, a palavra do lugar com a letra
+     na altura da tela (Beto, 07/12/2026). Os cards são de vidro: deixam perceber a palavra passando, sem véu sobre a imagem da peça -->
+<div id="chao" aria-hidden="true"><div class="fantasma" data-enfeite></div></div>
+
 <section id="galeria" hidden data-lenis-prevent aria-label="Galeria do tópico">
-  <div class="chao" aria-hidden="true"><div class="fantasma" data-enfeite></div></div>
   <canvas aria-hidden="true"></canvas>
   <img class="sem-gl" alt="" hidden>
   <p class="g-cab"><span class="selo" aria-hidden="true"></span><b></b></p>
-  <div class="legenda">
+  <!-- a peça no tópico vem marcada com projeto e cliente; a marca leva à página do cliente (o outro eixo) -->
+  <div class="legenda"><div class="leg-in">
     <span class="conta"></span>
     <h2></h2>
+    <a class="marca" href="#clientes" data-ir></a>
     <span class="sub"></span>
-  </div>
+  </div></div>
   <p class="g-dica"></p>
   <button id="abrir" class="redondo" type="button">abrir</button>
   <div id="segue" class="redondo" aria-hidden="true"></div>
+</section>
+
+<!-- página que rola, com os cards em fluxo: lista de clientes, página de cliente (peças por tópico e projeto), «Clientes atendidos»
+     (peças por cliente), Logomarcas e Perfil. O app.js (Folha) enche -->
+<section id="folha" hidden data-lenis-prevent aria-labelledby="folha-t">
+  <div class="folha-in">
+    <header class="f-topo vidro-e">
+      <p class="olho"><span class="selo" id="folha-selo" aria-hidden="true"></span><span id="folha-olho"></span></p>
+      <h2 id="folha-t" tabindex="-1"></h2>
+      <p class="f-sub" id="folha-sub"></p>
+    </header>
+    <div id="folha-corpo"></div>
+  </div>
 </section>
 
 <article id="peca" hidden data-lenis-prevent aria-labelledby="peca-t">
@@ -101,6 +120,7 @@
 <script src="lib/lenis.min.js"></script>
 <script src="sinais.js"></script>
 <script src="dados.js"></script>
+<script src="../comum/perfil.js"></script>
 <script src="../comum/paginas.js"></script>
 <script src="../comum/livro.js"></script>
 <script src="../comum/telacheia.js"></script>

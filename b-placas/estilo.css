@@ -15,6 +15,10 @@
   --rejunte:#00070f;            /* entre as placas: a noite, mais funda */
   --chao:#001123;               /* fundo da galeria e da peça */
   --placa-clara:#efe7d2;        /* a placa em que a peça fica montada */
+  /* vidro (Beto, 07/12/2026): os cards das páginas internas deixam perceber a palavra gigante que passa por trás. Bem pouco translúcidos.
+     O claro é a moldura da peça (a placa clara); o escuro é onde vai texto claro. Nunca por cima da imagem da peça.
+     A galeria em arco usa o mesmo número no WebGL: M.gal.vidro, em app.js */
+  --vidro:rgba(239,231,210,.86); --vidro-e:rgba(0,9,20,.84);
   /* fontes: troque aqui para inverter os papéis (ex.: títulos em Raleway) */
   --titulo:"Bitter",Georgia,serif;
   --texto:"Bitter",Georgia,serif;
@@ -64,8 +68,13 @@ body.topo[data-nivel="parede"] #marca:not(:focus-within){opacity:0}
 #menu-btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 2px 0 12px;font:600 14px/1 var(--interface)}
 #menu-btn::after{content:"";width:13px;height:9px;border-top:2px solid;border-bottom:2px solid;transition:transform .25s var(--ease)}
 #menu.aberto #menu-btn::after{transform:rotate(90deg)}
-#menu-lista{list-style:none;padding:0;display:flex}
-#menu-lista a,#menu-lista .breve{display:flex;align-items:center;gap:9px;min-height:48px;padding:0 10px;font:600 13.5px/1 var(--interface);white-space:nowrap}
+#menu-lista,#menu-sub{list-style:none;padding:0;display:flex}
+#menu-lista a,#menu-lista .breve,#menu-top{display:flex;align-items:center;gap:9px;min-height:48px;padding:0 10px;font:600 13.5px/1 var(--interface);white-space:nowrap}
+/* «Tópicos» é a primeira das quatro entradas: abre a lista dos tópicos, em fluxo (empurra o que vem depois; nada de caixa com rolagem) */
+#menu-top::after{content:"";width:7px;height:7px;margin:-4px 0 0 2px;border-right:2px solid;border-bottom:2px solid;rotate:45deg;transition:rotate .25s var(--ease),margin .25s}
+.grupo.aberto #menu-top::after{rotate:-135deg;margin-top:4px}
+#menu-sub{display:none;flex-direction:column}
+.grupo.aberto #menu-sub{display:flex}
 #menu-lista .breve{color:rgba(255,239,196,.8)}
 #menu-lista small{font:500 12px/1 var(--interface)}
 #menu-lista .selo{font-size:12px}
@@ -74,10 +83,23 @@ body.topo[data-nivel="parede"] #marca:not(:focus-within){opacity:0}
   #menu-lista{position:absolute;right:-4px;top:calc(100% - 2px);flex-direction:column;min-width:236px;padding:6px;background:var(--rejunte);border:1px solid rgba(255,239,196,.22);border-radius:4px;
     visibility:hidden;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .25s var(--ease),visibility 0s .25s}
   #menu.aberto #menu-lista{visibility:visible;opacity:1;transform:none;transition-delay:0s}
-  #menu-lista a,#menu-lista .breve{font-size:15px;padding:0 12px}
+  #menu-lista a,#menu-lista .breve,#menu-top{font-size:15px;padding:0 12px}
+  #menu-top{width:100%}
+  #menu-sub{padding-left:14px}
   #menu-lista .selo{font-size:14px}
 }
-@media (min-width:1100px){ #menu-btn{display:none} }
+@media (min-width:1100px){
+  #menu-btn{display:none}
+  .grupo{position:relative}
+  #menu-sub{position:absolute;left:-6px;top:calc(100% - 2px);min-width:250px;padding:6px;background:var(--rejunte);border:1px solid rgba(255,239,196,.22);border-radius:4px}
+  #menu-sub a,#menu-sub .breve{font-size:14.5px}
+}
+/* celular deitado: a lista dos tópicos abre ao lado das quatro entradas, para o menu caber inteiro na altura da tela */
+@media (max-width:1099px) and (max-height:480px) and (orientation:landscape){
+  #menu-lista a,#menu-lista .breve,#menu-top{min-height:44px}
+  .grupo{position:static}
+  #menu-sub{position:absolute;right:100%;top:-1px;margin-right:4px;padding:6px;background:var(--rejunte);border:1px solid rgba(255,239,196,.22);border-radius:4px}
+}
 #trilha{display:none;flex-basis:100%;align-items:center;min-width:0;pointer-events:auto;font:600 13px/1 var(--interface)}
 #trilha>*{display:inline-flex;align-items:center;gap:8px;min-height:44px;white-space:nowrap}
 #trilha button{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
@@ -86,6 +108,9 @@ body.topo[data-nivel="parede"] #marca:not(:focus-within){opacity:0}
 #trilha .selo{font-size:11px}
 body:not([data-nivel="parede"]) #trilha{display:flex}
 body:not([data-nivel="parede"]) #menu{display:none}
+/* dentro, o cabeçalho é uma faixa de vidro escuro: a palavra gigante passa por trás, e a trilha precisa de fundo firme para ser lida */
+body:not([data-nivel="parede"]) #cabeca{background:var(--vidro-e);box-shadow:0 1px 0 rgba(255,239,196,.14)}
+body:not([data-nivel="parede"]) #cabeca::before{display:none}
 
 /* ---------- a parede */
 #percurso{position:relative}
@@ -126,7 +151,7 @@ body:not([data-nivel="parede"]) #menu{display:none}
 .cli{--sz:54%;--sw:6}
 .cli .v{font:700 var(--fs,11px)/1.12 var(--interface)}
 .top .f svg{--sw:4.3;width:58%;height:58%}
-.top .v b{font:700 calc(var(--u)*.27)/1.04 var(--titulo);letter-spacing:-.01em}
+.top .v b{font:700 var(--fst,calc(var(--u)*.27))/1.04 var(--titulo);letter-spacing:-.01em}
 .top .v small{font:600 calc(var(--u)*.15)/1 var(--interface)}
 @keyframes nega{25%{transform:translateX(-5px) rotate(-1.5deg)}75%{transform:translateX(5px) rotate(1.5deg)}}
 .pl.nega .cara{animation:nega .28s 2}
@@ -140,7 +165,7 @@ body:not([data-nivel="parede"]) #menu{display:none}
 .rm .con .v{visibility:visible;place-items:end start;align-content:end;text-align:left;padding:12%}
 .rm .con .f{place-items:start}
 .rm .con .f svg{width:36%;height:36%;margin:12%}
-.rm .top .v b{font-size:calc(var(--u)*.24)}
+.rm .top .v b{font-size:min(var(--fst,99px),calc(var(--u)*.24))}
 
 #rodape{padding:22px var(--margem) calc(var(--sab) + 78px);display:grid;gap:8px;color:rgba(255,239,196,.86)}
 #rodape .sobre{font:600 13.5px/1.4 var(--interface)}
@@ -162,22 +187,40 @@ body:not([data-nivel="parede"]) #menu{display:none}
 .p-sinal svg{display:block;width:100%;height:100%}
 #banho{position:absolute;inset:0;background:var(--chao);opacity:0}
 
+/* ---------- o chão das páginas internas e a palavra gigante (Beto, 07/12/2026)
+   A palavra do lugar (tópico, cliente, «Logomarcas», «Perfil») fica numa camada fixa atrás de tudo, com a maiúscula na altura da tela;
+   corpo e posição vêm do app.js (Palavra), que também a faz andar de lado. O miolo da letra é a cor do lugar bem diluída e o contorno é
+   a cor cheia: é o contorno que se vê passar, inclusive através do vidro dos cards. A camada corta o que sobra: nada de rolagem de lado */
+#chao{position:fixed;inset:0;z-index:18;overflow:hidden;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s ease-out,visibility 0s .3s;
+  background:linear-gradient(rgba(0,17,35,.6),rgba(0,17,35,.6)),url(img/grao.png),var(--chao)}
+body:not([data-nivel="parede"]) #chao{opacity:1;visibility:visible;transition-delay:0s}
+.fantasma{position:absolute;left:0;white-space:nowrap;font:800 100px/1 var(--titulo);letter-spacing:-.02em;color:color-mix(in srgb,var(--luz) 30%,transparent);
+  -webkit-text-stroke:max(2px,.45vmin) var(--luz);paint-order:stroke fill;will-change:transform}
+.fantasma span{display:inline-block;padding-right:.26em}
+/* vidro escuro e foco das páginas internas: o anel tem de aparecer sobre o chão, sobre a letra colorida e sobre o vidro claro */
+.vidro-e{background:var(--vidro-e);border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,239,196,.1)}
+#galeria :focus-visible,#folha :focus-visible,#peca :focus-visible{outline:3px solid var(--creme);outline-offset:2px;box-shadow:0 0 0 2px var(--noite)}
+#folha-t:focus-visible{outline:none;box-shadow:none}   /* o título recebe o foco ao chegar, para o leitor de tela anunciar a página; não é controle, não leva anel */
+
 /* ---------- galeria */
 #galeria{position:fixed;inset:0;z-index:20;opacity:0;pointer-events:none;transition:opacity .3s ease-out;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #galeria.viva{opacity:1;pointer-events:auto}
 #galeria.arrastando{cursor:grabbing}
-.chao{position:absolute;inset:0;overflow:hidden;background:linear-gradient(rgba(0,17,35,.6),rgba(0,17,35,.6)),url(img/grao.png),var(--chao)}
-.fantasma{position:absolute;left:0;white-space:nowrap;font:800 clamp(150px,36vw,430px)/.8 var(--titulo);letter-spacing:-.03em;color:var(--luz);opacity:.2;will-change:transform}
-.fantasma span{display:inline-block;padding-right:.3em}
+/* com a peça aberta, a base (galeria ou folha) some: fica só o chão com a palavra, por trás da página da peça */
+body[data-nivel="peca"] #galeria.viva,body[data-nivel="peca"] #folha.viva{opacity:0;pointer-events:none}
 #galeria canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sem-gl{position:absolute;left:50%;top:44%;max-width:64vw;max-height:44vh;transform:translate(-50%,-50%)}
-.g-cab{position:absolute;left:var(--margem);top:calc(var(--cab,110px) - 4px);display:flex;align-items:center;gap:11px;pointer-events:none;font:700 clamp(21px,5.4vw,30px)/1 var(--titulo);letter-spacing:-.01em}
+.g-cab{position:absolute;left:var(--margem);top:calc(var(--cab,110px) + 8px);display:flex;align-items:center;gap:11px;padding:7px 14px 7px 7px;border-radius:4px;background:var(--vidro-e);pointer-events:none;font:700 clamp(21px,5.4vw,30px)/1 var(--titulo);letter-spacing:-.01em}
 .g-cab .selo{font-size:.8em}
-.legenda{position:absolute;left:0;right:0;display:grid;gap:7px;justify-items:center;text-align:center;padding:0 var(--margem);pointer-events:none;will-change:opacity}
+/* a legenda mora numa plaquinha de vidro escuro, do tamanho do texto (.leg-in). A marca (projeto · cliente) é o link para a página do cliente:
+   a linha tem a altura do texto, e a área de toque (44 px) sobra para cima e para baixo sem empurrar as vizinhas */
+.legenda{position:absolute;left:0;right:0;display:grid;justify-items:center;padding:0 var(--margem);pointer-events:none;will-change:opacity}
+.leg-in{display:grid;gap:6px;justify-items:center;text-align:center;min-width:0;max-width:100%;padding:10px 16px 11px;border-radius:4px;background:var(--vidro-e)}
 .legenda .conta{font:600 12.5px/1 var(--interface);letter-spacing:.06em;color:rgba(255,239,196,.82)}
 .legenda h2{font:700 clamp(20px,5.2vw,28px)/1.1 var(--titulo);letter-spacing:-.01em;max-width:26ch;text-wrap:balance}
+.legenda .marca{display:inline-flex;align-items:center;min-height:44px;margin:-14px 0;padding:0 6px;pointer-events:auto;cursor:pointer;font:700 13px/1.25 var(--interface);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .legenda .sub{font:500 12.5px/1.35 var(--interface);color:rgba(255,239,196,.82)}
-.g-dica{position:absolute;left:var(--margem);bottom:calc(var(--sab) + 24px);font:500 12.5px/1.4 var(--interface);color:rgba(255,239,196,.78);pointer-events:none;max-width:26ch}
+.g-dica{position:absolute;left:var(--margem);bottom:calc(var(--sab) + 24px);padding:6px 10px;border-radius:4px;background:var(--vidro-e);font:500 12.5px/1.4 var(--interface);color:rgba(255,239,196,.82);pointer-events:none;max-width:30ch}
 .redondo{width:76px;height:76px;border-radius:5px;display:grid;place-items:center;background:var(--cor);color:var(--tinta);font:700 15px/1 var(--interface);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -2px 0 rgba(0,0,0,.25),0 0 0 2px var(--rejunte)}
 #abrir{position:absolute;left:50%;bottom:calc(var(--sab) + 22px);margin-left:-38px;rotate:-3deg;transition:transform .25s var(--ease),opacity .25s}
@@ -188,8 +231,8 @@ body:not([data-nivel="parede"]) #menu{display:none}
   #abrir{opacity:0;pointer-events:none;left:auto;right:var(--margem);margin-left:0}
   #abrir:focus-visible{opacity:1}
 }
-@media (max-width:899px){ .g-dica{left:0;right:0;max-width:none;text-align:center} }   /* janela estreita: a dica no canto bateria na legenda; vai para o meio, e o app.js conta com ela */
-@media (hover:none),(pointer:coarse){ .g-dica{left:0;right:0;max-width:none;text-align:center;bottom:calc(var(--sab) + 110px)} }
+@media (max-width:899px){ .g-dica{left:50%;translate:-50% 0;width:max-content;max-width:calc(100% - 2*var(--margem));text-align:center} }   /* janela estreita: a dica no canto bateria na legenda; vai para o meio, e o app.js conta com ela */
+@media (hover:none),(pointer:coarse){ .g-dica{left:50%;translate:-50% 0;width:max-content;max-width:calc(100% - 2*var(--margem));text-align:center;bottom:calc(var(--sab) + 110px)} }
 /* tela baixa: o app.js (Gal.medir) tira primeiro o nome do tópico, depois a dica, para a placa não encolher demais */
 #galeria.sem-nome .g-cab,#galeria.sem-dica .g-dica{display:none}
 /* celular deitado: sobra largura e falta altura. Cabeçalho numa linha só, legenda numa linha, botão no canto, sem dica */
@@ -197,8 +240,10 @@ body:not([data-nivel="parede"]) #menu{display:none}
   #cabeca{flex-wrap:nowrap;padding-bottom:6px}
   #marca a{min-height:44px}
   #trilha{flex:0 1 auto}
-  .legenda{display:flex;justify-content:center;align-items:baseline;gap:12px;padding:0 calc(var(--margem) + 84px);white-space:nowrap}
-  .legenda .conta{flex:none}
+  .legenda{padding:0 calc(var(--margem) + 84px)}
+  .leg-in{display:flex;justify-content:center;align-items:baseline;gap:12px;padding:8px 14px;white-space:nowrap}
+  .legenda .conta,.legenda .marca{flex:none}
+  .legenda .marca{align-self:center;max-width:38%;overflow:hidden;text-overflow:ellipsis;display:block;line-height:44px}
   .legenda h2{font-size:18px;max-width:none;text-wrap:nowrap}   /* text-wrap:balance da regra geral voltaria a quebrar a linha */
   .legenda h2,.legenda .sub{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .g-dica{display:none}
@@ -206,11 +251,11 @@ body:not([data-nivel="parede"]) #menu{display:none}
 }
 
 /* ---------- página da peça: mesma disposição do protótipo anterior, pele de parede */
-#peca{position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:linear-gradient(rgba(0,17,35,.6),rgba(0,17,35,.6)),url(img/grao.png),var(--chao);opacity:0;transition:opacity .32s ease-out}
+#peca{position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;opacity:0;transition:opacity .32s ease-out}   /* sem fundo próprio: o chão com a palavra (#chao) fica por trás */
 #peca.aberta{opacity:1}
 .peca-in{max-width:1120px;margin:0 auto;padding:calc(var(--cab,120px) + 16px) var(--margem) calc(var(--sab) + 64px);display:grid;gap:30px}
 /* --ar (largura/altura da peça) vem do app.js: a capa nunca passa de ~60% da altura da tela, para o título aparecer junto */
-.prova{justify-self:center;width:min(76vw,310px,calc(58vh*var(--ar,1) + 22px));padding:11px 11px 9px;background:url(img/grao.png),var(--placa-clara);border-radius:3px;
+.prova{justify-self:center;width:min(76vw,310px,calc(58vh*var(--ar,1) + 22px));padding:11px 11px 9px;background:url(img/grao.png),var(--vidro);border-radius:3px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.2),0 22px 40px -18px rgba(0,0,0,.7)}
 .prova.larga{width:min(100%,560px)}
 .prova img{display:block;width:100%;height:auto;transform-origin:0 0;background:#d9d1bb}
@@ -244,6 +289,8 @@ body:not([data-nivel="parede"]) #menu{display:none}
 }
 @media (hover:none),(pointer:coarse){ .car-pts button{pointer-events:none} }    /* no toque as bolinhas só indicam; quem passa é o dedo */
 .prova figcaption,.dentro figcaption{margin-top:8px;font:600 12px/1.3 var(--interface);color:#1d2630}
+/* a coluna do texto é um card de vidro escuro: a palavra passa por trás e o texto continua com fundo firme */
+.peca-txt{min-width:0;padding:clamp(16px,2.4vw,30px);border-radius:4px;background:var(--vidro-e);box-shadow:inset 0 1px 0 rgba(255,239,196,.1)}
 .olho{display:flex;align-items:center;gap:10px;font:600 13px/1.2 var(--interface);color:rgba(255,239,196,.86)}
 .olho .selo{font-size:14px}
 #peca-t{font:800 clamp(31px,8.2vw,58px)/1.03 var(--titulo);letter-spacing:-.02em;margin-top:14px;text-wrap:balance}
@@ -252,6 +299,7 @@ body:not([data-nivel="parede"]) #menu{display:none}
 .ficha dt{flex:none;font:600 12.5px/1.5 var(--interface);color:rgba(255,239,196,.78)}
 .ficha dd{font:600 14.5px/1.4 var(--interface);text-align:right}
 .ficha dd.falta{font-weight:500;color:var(--ciano)}
+.ficha a{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .texto{margin-top:22px;font:400 16.5px/1.55 var(--texto);max-width:52ch}
 .texto a{color:var(--ciano);text-decoration:underline;text-underline-offset:4px;display:inline-block;padding:10px 0}
 .peca-nav{margin-top:26px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -275,11 +323,84 @@ body:not([data-nivel="parede"]) #menu{display:none}
 .dentro{margin-top:38px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px}
 .dentro:empty{display:none}
 .dentro .nota{flex-basis:100%;font:400 27px/1 var(--mao);color:var(--ciano);rotate:-2deg}
-.dentro figure{width:100%;padding:10px 10px 8px;background:url(img/grao.png),var(--placa-clara);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.2)}
+.dentro figure{width:100%;padding:10px 10px 8px;background:url(img/grao.png),var(--vidro);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.2)}
 .dentro img{display:block;width:100%;height:auto;background:#d9d1bb}
 #peca .sobe{opacity:0;transform:translateY(18px);transition:opacity .5s var(--ease),transform .6s var(--ease);transition-delay:calc(var(--n)*55ms + 140ms)}
 #peca.aberta .sobe{opacity:1;transform:none}
 #peca.troca .sobe,#peca.troca .prova img{opacity:0;transition:none}
+
+/* ---------- folha: página interna que rola, com os cards em fluxo (Logomarcas, Clientes, cliente, «Clientes atendidos», Perfil).
+   Nenhuma lista tem altura travada nem rolagem própria: tudo cresce e quem rola é a página */
+#folha{position:fixed;inset:var(--cab,110px) 0 0;z-index:30;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;opacity:0;transition:opacity .3s ease-out}
+#folha.viva{opacity:1}
+/* o cabeçalho interno é de vidro: o que rola começa (folha) ou é cortado (peça) na borda dele, para só a palavra passar por trás, nunca texto sob texto */
+#peca{clip-path:inset(var(--cab,110px) 0 0 0)}
+.folha-in{max-width:1180px;margin:0 auto;padding:14px var(--margem) calc(var(--sab) + 56px);display:grid;gap:22px}
+.f-topo{justify-self:start;min-width:0;max-width:min(100%,74ch);padding:14px 18px 18px}
+.f-topo h2{margin-top:10px;font:800 clamp(30px,7.6vw,56px)/1.03 var(--titulo);letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+.f-topo h2:focus{outline:none}
+.f-sub{margin-top:10px;font:500 14.5px/1.5 var(--interface);color:rgba(255,239,196,.88)}
+#folha-corpo{display:grid;gap:26px;min-width:0}
+.grupo{display:grid;gap:10px;min-width:0}
+.g-cabeca{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 8px 8px 12px;min-height:60px}
+.g-cabeca .selo{font-size:14px}
+.g-cabeca h3{font:700 clamp(17px,4.4vw,21px)/1.15 var(--titulo);letter-spacing:-.01em;min-width:0;overflow-wrap:anywhere}
+.g-cabeca small{font:600 12.5px/1.2 var(--interface);color:rgba(255,239,196,.82);margin-right:auto}
+.g-ir{display:inline-flex;align-items:center;min-height:44px;padding:0 13px;border:1.5px solid rgba(255,239,196,.62);border-radius:4px;font:700 13px/1 var(--interface);white-space:nowrap;transition:background-color .2s,color .2s}
+.g-ir::after{content:"→";margin-left:7px}
+.g-fiz{flex-basis:100%;padding:0 4px 6px 0;font:400 14.5px/1.5 var(--texto);color:rgba(255,239,196,.9);max-width:70ch}
+.cartoes{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(clamp(132px,14vw,190px),1fr))}
+.cartoes.marcas{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+/* o card: moldura de vidro claro em volta da peça. A imagem entra inteira (sem corte, sem véu, sem filtro); o texto vai escuro sobre o vidro */
+.cartao{display:grid;grid-template-rows:auto auto 1fr;align-content:start;gap:5px;min-width:0;padding:8px 8px 11px;border-radius:3px;background:url(img/grao.png),var(--vidro);color:var(--noite);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.2),0 16px 28px -18px rgba(0,0,0,.75);transition:transform .2s var(--ease)}
+.c-img{display:flex;align-items:center;justify-content:center;aspect-ratio:1;min-width:0;margin-bottom:3px}
+.c-img img{display:block;flex:none;max-width:100%;max-height:100%;background:#d9d1bb}
+.c-t{font:700 14.5px/1.2 var(--titulo);overflow-wrap:anywhere}
+.c-m{font:600 12px/1.35 var(--interface);color:#1d2630}
+.marcas .c-t{font-size:18px}
+.c-manual{justify-self:start;display:inline-flex;align-items:center;gap:7px;margin-top:5px;padding:6px 10px 6px 7px;border-radius:3px;background:var(--noite);color:var(--creme);font:700 12.5px/1.2 var(--interface)}
+.c-manual svg{flex:none;width:18px;height:18px;--sw:7}
+.cartao:active{transform:scale(.98)}
+/* lista de clientes: plaquinhas de vidro escuro, com o sinal do cliente */
+.rol{list-style:none;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.cli-c{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 13px;min-height:72px;padding:10px 14px 10px 10px;transition:transform .2s var(--ease),background-color .2s}
+.cli-c .selo{grid-row:span 2;font-size:22px;--sw:5}
+.cli-c b{align-self:end;font:700 clamp(17px,4.6vw,20px)/1.12 var(--titulo);letter-spacing:-.01em;overflow-wrap:anywhere}
+.cli-c small{align-self:start;font:500 12.5px/1.35 var(--interface);color:rgba(255,239,196,.84)}
+.cli-c:active{transform:scale(.98)}
+@media (hover:hover){
+  .cartao:hover{transform:translateY(-3px)}
+  .cli-c:hover{background:rgba(0,9,20,.95)}
+  .g-ir:hover{background:var(--creme);border-color:var(--creme);color:var(--noite)}
+}
+/* perfil: o currículo em cards de vidro escuro */
+.pf{display:grid;gap:14px;align-items:start}
+.pf-a,.pf-b{display:grid;gap:14px;min-width:0}
+.pf section{padding:16px 18px 18px;min-width:0}
+.pf h3{font:700 12.5px/1 var(--interface);letter-spacing:.09em;text-transform:uppercase;color:rgba(255,239,196,.82);margin-bottom:12px}
+.pf p{font:400 15.5px/1.55 var(--texto);max-width:66ch}
+.pf p+p{margin-top:10px}
+.pf p.pf-cham{font:700 clamp(18px,4.6vw,22px)/1.2 var(--titulo);letter-spacing:-.01em}
+.pf a{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.pf-links a{margin:0;padding:0 14px;border:1.5px solid rgba(255,239,196,.62);border-radius:4px;font:700 14px/1 var(--interface);text-decoration:none}
+.pf-links a::after{content:"↗";margin-left:7px}
+.pf-exp,.pf-tags,.pf-for{list-style:none;padding:0}
+.pf-exp li{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;padding:12px 0;border-top:1px solid rgba(255,239,196,.2)}
+.pf-exp li:first-child{border-top:2px solid var(--creme)}
+.pf-exp .q{grid-row:span 3;min-width:9ch;font:700 13px/1.5 var(--interface);color:rgba(255,239,196,.82)}
+.pf-exp b{font:700 17px/1.25 var(--titulo)}
+.pf-exp .c{font:600 13.5px/1.35 var(--interface)}
+.pf-exp p{grid-column:2;margin-top:4px;font-size:14.5px}
+.pf p.pf-nota{padding-top:12px;border-top:1px solid rgba(255,239,196,.2);font-size:14.5px}
+.pf-tags{display:flex;flex-wrap:wrap;gap:7px}
+.pf-tags li{padding:7px 11px;border:1px solid rgba(255,239,196,.4);border-radius:3px;font:600 13px/1.2 var(--interface)}
+.pf-dl div{display:flex;gap:14px;padding:9px 0;border-top:1px solid rgba(255,239,196,.2)}
+.pf-dl dt{flex:none;min-width:7ch;font:700 12.5px/1.5 var(--interface);color:rgba(255,239,196,.82)}
+.pf-dl dd,.pf-for span{font:500 14px/1.45 var(--interface)}
+.pf-for li{display:grid;gap:1px;padding:9px 0;border-top:1px solid rgba(255,239,196,.2)}
+.pf-for b{font:700 15.5px/1.25 var(--titulo)}
+@media (min-width:900px){ .pf{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)} }
 
 @media (min-width:900px){
   .peca-in{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(40px,7vw,110px);align-items:start;padding-top:calc(var(--cab,150px) + 34px)}
@@ -294,5 +415,5 @@ body:not([data-nivel="parede"]) #menu{display:none}
   .dica span::after{animation:none}
   .pl.nega .cara{animation:none}
   #peca .sobe{transform:none;transition:opacity .2s;transition-delay:0s}
-  #menu-lista,#marca{transition:none}
+  #menu-lista,#marca,#menu-top::after,.cartao,.cli-c{transition:none}
 }

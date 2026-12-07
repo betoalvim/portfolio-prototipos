@@ -42,7 +42,7 @@ dialog.livro::backdrop{background:var(--f)}
 /* place-items:normal: o Chrome novo aplica o "center" do palco também em bloco, e a tira encolhia para o conteúdo e saía do lugar */
 .livro-tira .livro-palco{display:block;place-items:normal;padding:0 0 12px}
 .livro-rolo{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
-.livro-rolo figure{flex:0 0 100%;box-sizing:border-box;min-height:0;margin:0;padding:0 72px;display:grid;place-items:center;scroll-snap-align:center}
+.livro-rolo figure{flex:0 0 100%;box-sizing:border-box;min-height:0;margin:0;padding:0 72px;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;scroll-snap-align:center}
 .livro-rolo img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;box-shadow:0 10px 30px rgba(0,17,35,.22)}
 @media (max-width:699px){
   .livro-rolo figure{padding:0 8px}

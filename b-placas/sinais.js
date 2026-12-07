@@ -17,6 +17,7 @@ window.Sinais = (() => {
     logos: 'c 50 50 33|l 50 29 50 71|l 32 39 68 61|l 32 61 68 39',
     apps: 'p 31 11 67 11 67 89 31 89|l 43 20 55 20|d 49 79|l 76 30 85 23|l 78 42 90 42|l 76 54 85 61',
     clientes: 'c 36 33 11|a 36 80 25 207 333|c 68 41 8|a 68 80 17 216 324',
+    perfil: 'p 13 22 87 22 87 78 13 78|c 33 43 9|a 33 72 15 205 335|l 55 40 77 40|l 55 52 77 52|l 55 64 69 64',
     // ---- sinais de cliente: uma pista do que está atrás
     livreto: 'l 50 27 50 81|q 50 27 34 15 15 26|l 15 26 15 78|q 15 78 34 68 50 81|q 50 27 66 15 85 26|l 85 26 85 78|q 85 78 66 68 50 81',
     jornal: 'p 19 21 81 21 81 79 19 79|l 28 33 72 33|l 28 46 46 46|l 28 56 46 56|l 28 66 46 66|p 54 45 72 45 72 68 54 68',
@@ -37,6 +38,8 @@ window.Sinais = (() => {
     medalha: 'l 34 11 50 46|l 66 11 50 46|c 50 66 20|c 50 66 7',
     velocimetro: 'a 50 63 35 180 360|l 15 63 85 63|l 50 63 69 38|d 50 63|l 26 44 31 49|l 50 28 50 35|l 74 44 69 49',
     capsula: 'l 30 36 70 36|l 30 64 70 64|a 30 50 14 90 270|a 70 50 14 270 450|l 50 36 50 64|l 81 15 81 29|l 74 22 88 22',
+    cupula: 'a 50 34 33 0 180|l 13 34 87 34|l 22 85 78 85|l 50 67 50 85',
+    revista: 'p 25 13 75 13 75 87 25 87|l 34 26 66 26|p 34 36 66 36 66 63 34 63|l 34 73 55 73',
     // ---- moldura: só as placas com conteúdo têm (cliente e, mais junto da borda, tópico)
     moldura: 'p 6.5 6.5 93.5 6.5 93.5 93.5 6.5 93.5',
     moldurao: 'p 5 5 95 5 95 95 5 95',
@@ -72,7 +75,7 @@ window.Sinais = (() => {
     colchete: 'l 36 13 20 13 20 87 36 87|l 64 13 80 13 80 87 64 87|d 50 40|d 50 60',
     cometa: 'c 67 33 12|l 57 44 17 83|l 52 33 21 58|l 67 48 44 81',
   };
-  const TOPICOS = ['editorial', 'redes', 'esportivo', 'identidade', 'logos', 'apps'];
+  const TOPICOS = ['editorial', 'redes', 'esportivo', 'identidade', 'logos', 'clientes', 'perfil', 'apps'];
   const ENFEITE = Object.keys(D).slice(Object.keys(D).indexOf('sol'));
 
   function rng(semente) {

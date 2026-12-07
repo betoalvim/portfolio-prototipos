@@ -92,7 +92,7 @@ const mod = (a, n = T) => ((a % n) + n) % n;
 const wrapTo = (v, c) => c + mod(v - c + T/2) - T/2;
 const tdist = (ax, az, bx, bz) => Math.hypot(wrapTo(ax, bx) - bx, wrapTo(az, bz) - bz);
 // 6 sementes: 2 colunas x 3 fileiras, a fileira do meio deslocada (tijolo). A v4 tinha 5; o sexto bairro é o dos Logos.
-// O sétimo (Clientes atendidos, rodada 3) fica no maior vão que sobrava: o meio do retângulo entre Identidade visual, Logos, Apps e Editorial,
+// O sétimo (Clientes, o lugar do eixo cliente; na rodada 3 era o tópico «Clientes atendidos») fica no maior vão que sobrava: o meio do retângulo entre Identidade visual, Logos, Apps e Editorial,
 // a 42 u de cada um. O bairro da mesma coluna (Redes) fica a 70 u, já dentro da névoa: nenhum totem se alinha atrás do outro
 const SEEDS = TOP.map((_, i) => { if (i === 6) return [T/10 + T/4, T/10 + 5*T/6]; const r = i >> 1; return [mod(T/10 + (i & 1)*T/2 + (r % 2)*T/4), T/10 + r*T/3]; });
 function districtAt(x, z) { let b = 0, d1 = 1e9, d2 = 1e9; SEEDS.forEach(([sx, sz], i) => { const d = tdist(x, z, sx, sz); if (d < d1) { d2 = d1; d1 = d; b = i; } else if (d < d2) d2 = d; }); return [b, d1, d2 - d1]; }
@@ -106,9 +106,9 @@ const OFF = [[-11.5, -4], [8, -7], [6, -13], [-14, -14], [13, -15], [-17, -2], [
 const SPOTS = []; { const k = TOP.map(() => 0);
   for (const p of PONTOS) { const [sx, sz] = SEEDS[p.top], [dx, dz] = p.tipo === 'topico' ? [0, 0] : OFF[k[p.top]++ % OFF.length]; SPOTS.push({ ...p, i: SPOTS.length, x: mod(sx + dx), z: mod(sz + dz) }); } }
 // o totem de abertura, o do Beto: na frente do primeiro bairro, com praça própria. A visita começa nele e o nome no canto leva de volta.
-// Não tem página (hash vazio): é o letreiro, não uma porta. Cor: a tinta da cidade, com o sinal em creme
-const EU = SPOTS.length, EU_COR = '#001427', EU_TINTA = '#ffefc3';
-SPOTS.push({ tipo: 'abertura', top: 0, nome: 'Beto Alvim', etq: 'Designer desde 1994', sinal: 'caneta', hash: '', i: EU, x: mod(SEEDS[0][0] - 6), z: mod(SEEDS[0][1] + 12) });
+// Desde 07/12/2026 é a porta do Perfil (antes era só letreiro, sem página). Cor: a tinta da cidade, com o sinal em creme
+const EU = SPOTS.length, EU_COR = C.EU.cor, EU_TINTA = C.EU.tinta;
+SPOTS.push({ tipo: 'abertura', top: 0, nome: 'Beto Alvim', etq: 'Designer desde 1994', sinal: 'caneta', hash: C.EU.hash, rot: 'Abrir o perfil de Beto Alvim, designer desde 1994', i: EU, x: mod(SEEDS[0][0] - 6), z: mod(SEEDS[0][1] + 12) });
 const NS = SPOTS.length;
 
 /* ================= os traços =================
@@ -479,19 +479,18 @@ const rects = SPOTS.map(() => ({ vis: false, x0: 0, y0: 0, x1: 0, y1: 0, cx: 0, 
 /* ================= rótulo de cada totem: o nome em HTML de verdade =================
    É um link: tem foco por teclado, nome acessível e Enter abre. O ponteiro passa por ele (pointer-events: none) e quem responde
    é o canvas, com a área do totem somada à do rótulo: assim arrastar, rodar a roda e clicar funcionam igual em cima dele. */
-const labs = SPOTS.map((s, i) => { const eu = i === EU, t = TOP[s.top], a = document.createElement(eu ? 'div' : 'a');
+const labs = SPOTS.map((s, i) => { const eu = i === EU, t = TOP[s.top], a = document.createElement('a');
   a.className = 'totem ' + s.tipo; a.style.setProperty('--cor', eu ? EU_COR : t.cor); a.style.setProperty('--tinta-s', eu ? EU_TINTA : t.tinta);
-  if (eu) { a.setAttribute('aria-hidden', 'true'); a.innerHTML = '<span class="in"><span><b></b><span class="etq"></span></span></span>'; }   // o letreiro do Beto: o nome já é o h1 da página, aqui ele só se mostra
-  else { a.href = s.hash; a.setAttribute('aria-label', s.tipo === 'topico' ? `Abrir o tópico ${s.nome}` : `Abrir ${s.nome}, ${t.nome}`);
-    a.innerHTML = '<span class="in"><span><span class="etq"></span><b></b></span><i class="go" aria-hidden="true">→</i></span>';
-    a.addEventListener('click', e => { e.preventDefault(); entra(i); });
-    a.addEventListener('focus', () => { focoLab = i; }); a.addEventListener('blur', () => { if (focoLab === i) focoLab = -1; }); }
+  a.href = s.hash; a.setAttribute('aria-label', s.rot || (s.tipo === 'topico' ? `Abrir o tópico ${s.nome}` : `Abrir ${s.nome}, ${t.nome}`));
+  a.innerHTML = `<span class="in"><span>${eu ? '<b></b><span class="etq"></span>' : '<span class="etq"></span><b></b>'}</span><i class="go" aria-hidden="true">→</i></span>`;   // no do Beto o nome vem em cima, grande: é o letreiro, e agora também a porta do Perfil
+  a.addEventListener('click', e => { e.preventDefault(); entra(i); });
+  a.addEventListener('focus', () => { focoLab = i; }); a.addEventListener('blur', () => { if (focoLab === i) focoLab = -1; });
   a.querySelector('.etq').textContent = s.etq; a.querySelector('b').textContent = s.nome;
   $('#totens').appendChild(a); return Object.assign(a, { w: 0, h: 0, vis: false, tf: '', go: a.querySelector('.go'), lado: 1 }); });   // lado: para onde a seta aponta (1 = direita, -1 = esquerda)
 const casaEl = $('#casa'); let casaOn = true;                              // o nome no canto: aparece quando o totem do Beto sai da tela, e leva de volta a ele
 casaEl.addEventListener('click', e => { e.preventDefault(); viaja(EU); });
-const idDe = i => SPOTS[i].hash || 'abertura';                             // nome de cada totem no estado exposto (o de abertura não tem página)
-const fixa = i => { parado = i; pinned = active = SPOTS[i].hash ? i : -1; };   // a câmera parou neste totem (o de abertura não é porta: não acende)
+const idDe = i => i === EU ? 'abertura' : SPOTS[i].hash;                   // nome de cada totem no estado exposto (o do Beto continua «abertura»)
+const fixa = i => { parado = i; pinned = active = SPOTS[i].hash ? i : -1; };   // a câmera parou neste totem
 const medeLabs = () => labs.forEach(a => { a.w = a.offsetWidth; a.h = a.offsetHeight; });
 medeLabs(); addEventListener('resize', medeLabs); document.fonts.ready.then(medeLabs);
 
@@ -543,7 +542,7 @@ $('#zMais').onclick = () => mergulha(.26);
 $('#zMenos').onclick = () => mergulha(-.3);
 function hitAt(x, y) { let best = -1, bd = 1e9;
   // em cima da placa ou do rótulo de um totem: ganha o que está na frente. O de trás (bairro da mesma coluna, com o mundo plano) fica coberto,
-  // mesmo que a área dele também contenha o ponto. O totem de abertura não abre nada, mas tapa o que está atrás dele
+  // mesmo que a área dele também contenha o ponto. Totem sem página (hoje nenhum) não abre nada, mas tapa o que está atrás dele
   rects.forEach((r, i) => { if (r.on && r.z < bd && ((x >= r.bx0 && x <= r.bx1 && y >= r.by0 && y <= r.py) || (r.lab && x >= r.lx0 && x <= r.lx1 && y >= r.ly0 && y <= r.ly1))) { bd = r.z; best = i; } });
   if (best >= 0) return rects[best].vis ? best : -1;
   bd = 1e9;                                                              // fora delas, a área generosa de cada totem (já somada à do rótulo)
@@ -711,7 +710,7 @@ function step(now) {
     r.cx = (x0 + x1)/2; r.cy = (y0 + y1)/2; r.top = y0; r.bot = y1; r.h = y1 - y0; const hw = Math.max(x1 - x0, P.HIT_MIN)/2 + 4, hh = Math.max(y1 - y0, P.HIT_MIN)/2 + 4;
     r.x0 = r.cx - hw; r.x1 = r.cx + hw; r.y0 = r.cy - hh; r.y1 = r.cy + hh;
     const vis = ok && !tapado && fog < .55 && r.cx > 0 && r.cx < W && r.cy > 0 && r.cy < H && fundo > cam.dist * mix(P.PERTO0, P.PERTO1, .7);
-    r.on = vis; r.vis = vis && !!s.hash;                                     // só é alvo quem tem página (o totem de abertura é letreiro)
+    r.on = vis; r.vis = vis && !!s.hash;                                     // só é alvo quem tem página
     // o rótulo: preso ao mastro, logo abaixo da placa. Tópico e abertura: sempre à vista. Cliente: só quando aceso
     let mostra = vis && (s.tipo !== 'cliente' || (i === active && sig[i] > .25));
     if (mostra) { toScreen(rigid(s.x, s.z, 0, s.H - G*1.07, 0, v3)); const lx = clamp((v3.x + 1)/2*W - el.w/2, 8, W - el.w - 8), ly = Math.min((1 - v3.y)/2*H + 3, H - el.h - 8), tf = `translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0)`;
@@ -734,7 +733,7 @@ function step(now) {
   else if (pinned >= 0 && rects[pinned].vis) cand = pinned;                  // a câmera parou nele
   else if (mode === 'hover') { if (ptr.in && !(d && d.moved)) { let bd = P.SINAL_PX; rects.forEach((r, i) => { if (!r.vis) return; const dd = Math.hypot(Math.max(r.x0 - ptr.x, 0, ptr.x - r.x1), Math.max(r.y0 - ptr.y, 0, ptr.y - r.y1)) * (i === active ? .85 : 1); if (dd < bd) { bd = dd; cand = i; } });
     forca = 1 - .65 * sst(.3, 1, bd / P.SINAL_PX); perto = true; } }         // cursor só por perto: o sinal cresce com a proximidade, mas o rótulo não acende
-  else { let bd = P.AIM_R * Math.min(W, H); rects.forEach((r, i) => { if (!r.vis) return; const dd = Math.hypot(r.cx - W/2, r.cy - H*(P.AIM_Y - .08)) * (i === active ? .8 : 1); if (dd < bd) { bd = dd; cand = i; } }); }
+  else { let bd = P.AIM_R * Math.min(W, H); rects.forEach((r, i) => { if (!r.vis || (i === EU && abre >= 0)) return;   /* durante a abertura a mira não acende o totem do Beto: ela fica como era */ const dd = Math.hypot(r.cx - W/2, r.cy - H*(P.AIM_Y - .08)) * (i === active ? .8 : 1); if (dd < bd) { bd = dd; cand = i; } }); }
   if (cand >= 0) { active = cand; lost = 0; } else if (active >= 0 && (lost += dt) > (mode === 'hover' ? .3 : .15)) active = -1;
   const revAlvo = sst(P.REV0, P.REV1, zoom);
   for (let i = 0; i < NS; i++) { const gs = i === active ? forca : 0, gr = i === active ? revAlvo : 0;
