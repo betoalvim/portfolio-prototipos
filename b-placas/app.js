@@ -104,7 +104,7 @@ const SINAL = {
   'Agnelo Pacheco': 'pilha', 'AGECEF': 'cerquilha', 'Duoo Forneria': 'garfo', 'Dudu Ricci': 'camiseta', '+Qpalavras': 'flamula',
   'FC Arquitetura': 'planta', 'Bruno e Leandro': 'disco', 'Pedro, Paulo e Matheus': 'notas', 'MEB': 'podio', 'Carrasco Games': 'halter',
   'AlvSports': 'raquete', 'Iate Clube de Brasília': 'medalha', 'Notecar': 'velocimetro', 'MediQia': 'capsula',
-  'Câmara dos Deputados': 'cupula', 'Camila Siqueira': 'revista',
+  'Câmara dos Deputados': 'cupula', 'Instituto Laurent': 'revista',
 };
 const FIZ = window.FIZ || {};   // textos em ../comum/fiz.js, iguais nos dois protótipos
 // o que é do Beto (07/12/2026): Onis e ALV são empresas dele; Notecar, MediQia e OxO, projetos autorais. Não são clientes: ficam fora do eixo cliente

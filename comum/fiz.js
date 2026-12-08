@@ -23,7 +23,7 @@ window.FIZ = {
   '+Qpalavras': 'Criação e desenvolvimento da logomarca e de toda a identidade visual.',
   'Dudu Ricci': 'Criação e desenvolvimento da logomarca e de toda a identidade visual.',
   'TK Beach Tennis': 'Criação e desenvolvimento da logomarca e da identidade visual.',
-  'Camila Siqueira/PeloMundo': 'Criação e desenvolvimento da logomarca e da identidade visual do Pelo Mundo.',
+  'Pelo Mundo': 'Criação e desenvolvimento da logomarca e da identidade visual do Pelo Mundo.',
   // Marketing esportivo (08/12/2026): MEB só projeto gráfico e diagramação; os demais, também o conteúdo
   'MEB': 'Projeto gráfico e diagramação.',
   'Carrasco Games': 'Projeto gráfico, diagramação e conteúdo do projeto de patrocínio do Carrasco Games, evento de crossfit criado pela ONIS.',

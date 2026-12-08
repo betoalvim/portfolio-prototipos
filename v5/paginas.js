@@ -51,7 +51,7 @@ window.Conteudo = (() => {
     'Agnelo Pacheco': 'pilha', 'AGECEF': 'cerquilha', 'Duoo Forneria': 'garfo', 'Dudu Ricci': 'camiseta', '+Qpalavras': 'flamula',
     'FC Arquitetura': 'planta', 'Bruno e Leandro': 'disco', 'Pedro, Paulo e Matheus': 'notas', 'MEB': 'podio', 'Carrasco Games': 'halter',
     'AlvSports': 'raquete', 'Iate Clube de Brasília': 'medalha', 'Notecar': 'velocimetro', 'MediQia': 'capsula',
-    'CoachOS': 'prancheta', 'OXO': 'velha', 'TPM': 'ciclo', 'Gift': 'presente', 'Camila Siqueira': 'livreto',
+    'CoachOS': 'prancheta', 'OXO': 'velha', 'TPM': 'ciclo', 'Gift': 'presente', 'Instituto Laurent': 'livreto',
     // clientes de 07/12/2026: sinais já desenhados (os de enfeite da b-placas), escolhidos aqui. Falta alinhar com a b-placas
     'Câmara dos Deputados': 'arcos', 'Bichos em Revista': 'peixe', 'D.O.T.S. Gráfica Digital': 'pontilhado', 'Enjoy Hair Make Up': 'pente', 'Gira Sol': 'sol',
     'JL Rodrigues & Consultores Associados': 'colchete', 'Porão do Rock': 'antena', 'Revista Questão': 'olho', 'Sinduscon-DF': 'casa', 'Taty Joalheiros': 'elo',
