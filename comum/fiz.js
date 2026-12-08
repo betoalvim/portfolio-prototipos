@@ -11,8 +11,8 @@ window.FIZ = {
   'NBS/Eletronorte': 'Diagramação do Relatório Anual da Eletrobras e do livro de 40 anos da Eletronorte, mais banners. Trabalho da ONIS para a NBS, antes Quê Comunicação.',
   'NBS/Ministério do Esporte': 'Diagramação do livro do seminário sul-americano de combate à violência no futebol, para o Ministério do Esporte.',
   'FNP': 'Revista, livro e boletins informativos da Frente Nacional de Prefeitos.',
-  // 08/12/2026: achado pelo e-mail («Livro CODHAB», nov–dez/2014). «Diagramação» vem dos e-mails; projeto gráfico: perguntar ao Beto
-  'CODHAB': 'Diagramação do livro «Codhab, uma gestão de sucesso»: 240 páginas, com tabelas, gráficos e organogramas.',
+  // 08/12/2026: achado pelo e-mail («Livro CODHAB», nov–dez/2014). Papel confirmado pelo Beto em 08/12/2026: projeto gráfico e diagramação
+  'CODHAB': 'Projeto gráfico e diagramação do livro «Codhab, uma gestão de sucesso»: 240 páginas, com tabelas, gráficos e organogramas.',
   'Agnelo Pacheco':'Diagramação de publicações para a agência Agnelo Pacheco.',
   'AGECEF': 'Peças digitais e impressas. Cliente da ONIS.',
   'FC Arquitetura': 'Esboços de página do site. Cliente da ONIS.',
