@@ -26,7 +26,7 @@ window.FIZ = {
   'Pelo Mundo': 'Criação e desenvolvimento da logomarca e da identidade visual do Pelo Mundo.',
   // Marketing esportivo (08/12/2026): MEB só projeto gráfico e diagramação; os demais, também o conteúdo
   'Skate Box': 'Projeto gráfico, diagramação e conteúdo do projeto de patrocínio do Skate Box, pista de skate em Brasília. Pela ONIS.',
-  'Rally Alphaville': 'Projeto gráfico, diagramação e conteúdo.',
+  'Rally Alphaville': 'Projeto gráfico, diagramação e conteúdo. Trabalho em parceria entre a Argos e a ONIS.',
   'MEB': 'Projeto gráfico e diagramação.',
   'Carrasco Games': 'Projeto gráfico, diagramação e conteúdo do projeto de patrocínio do Carrasco Games, evento de crossfit criado pela ONIS.',
   'AlvSports': 'Projeto gráfico, diagramação e conteúdo.',
