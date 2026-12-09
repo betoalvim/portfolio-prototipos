@@ -100,7 +100,7 @@ const TOPICOS = [
 ];
 // sinal de cada cliente (chave "tópico/cliente" vence "cliente") e o que o Beto fez (chave "cliente/projeto" vence "cliente")
 const SINAL = {
-  'Artplan': 'livreto', 'editorial/Senado Federal': 'jornal', 'redes/Senado Federal': 'balaoestrela', 'NBS': 'torre', 'FNP': 'cidade',
+  'Artplan': 'livreto', 'editorial/Senado Federal': 'jornal', 'redes/Senado Federal': 'balaoestrela', 'NBS · Quê Comunicação': 'torre', 'FNP': 'cidade',
   'Agnelo Pacheco': 'pilha', 'AGECEF': 'cerquilha', 'Duoo Forneria': 'garfo', 'Dudu Ricci': 'camiseta', '+Qpalavras': 'flamula',
   'FC Arquitetura': 'planta', 'Bruno e Leandro': 'disco', 'Pedro, Paulo e Matheus': 'notas', 'MEB': 'podio', 'Carrasco Games': 'halter',
   'AlvSports': 'raquete', 'Iate Clube de Brasília': 'medalha', 'Notecar': 'velocimetro', 'MediQia': 'capsula',

@@ -8,8 +8,8 @@ window.FIZ = {
   'Senado Federal/Jovem Senador': 'Posts de Instagram, stories animados e peças do programa Jovem Senador.',
   'Câmara dos Deputados/Bosque dos Constituintes': 'Apresentação interativa do Bosque dos Constituintes, feita na Câmara em 2010: telas e animação da marca.',
   // NBS: a Quê Comunicação virou NBS, mesmo grupo (Beto, 08/12/2026). Eletronorte era cliente dela
-  'NBS/Eletronorte': 'Diagramação do Relatório Anual da Eletrobras e do livro de 40 anos da Eletronorte, mais banners. Trabalho da ONIS para a NBS, antes Quê Comunicação.',
-  'NBS/Ministério do Esporte': 'Diagramação do livro do seminário sul-americano de combate à violência no futebol, para o Ministério do Esporte.',
+  'NBS · Quê Comunicação/Eletronorte': 'Diagramação do Relatório Anual da Eletrobras e do livro de 40 anos da Eletronorte, mais banners. Trabalho da ONIS para a NBS, antes Quê Comunicação.',
+  'NBS · Quê Comunicação/Ministério do Esporte': 'Diagramação do livro do seminário sul-americano de combate à violência no futebol, para o Ministério do Esporte.',
   'FNP': 'Revista, livro e boletins informativos da Frente Nacional de Prefeitos.',
   // 08/12/2026: achado pelo e-mail («Livro CODHAB», nov–dez/2014). Papel confirmado pelo Beto em 08/12/2026: projeto gráfico e diagramação
   'CODHAB': 'Projeto gráfico e diagramação do livro «Codhab, uma gestão de sucesso»: 240 páginas, com tabelas, gráficos e organogramas.',

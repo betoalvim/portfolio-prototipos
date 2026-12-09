@@ -47,7 +47,7 @@ window.Conteudo = (() => {
   });
   // sinal de cada cliente (chave "tópico/cliente" vence "cliente"): os mesmos da b-placas, para os dois conceitos falarem a mesma língua
   const SINAL = {
-    'Artplan': 'livreto', 'editorial/Senado Federal': 'jornal', 'redes/Senado Federal': 'balaoestrela', 'NBS': 'torre', 'FNP': 'cidade',
+    'Artplan': 'livreto', 'editorial/Senado Federal': 'jornal', 'redes/Senado Federal': 'balaoestrela', 'NBS · Quê Comunicação': 'torre', 'FNP': 'cidade',
     'Agnelo Pacheco': 'pilha', 'AGECEF': 'cerquilha', 'Duoo Forneria': 'garfo', 'Dudu Ricci': 'camiseta', '+Qpalavras': 'flamula',
     'FC Arquitetura': 'planta', 'Bruno e Leandro': 'disco', 'Pedro, Paulo e Matheus': 'notas', 'MEB': 'podio', 'Carrasco Games': 'halter',
     'AlvSports': 'raquete', 'Iate Clube de Brasília': 'medalha', 'Notecar': 'velocimetro', 'MediQia': 'capsula',
