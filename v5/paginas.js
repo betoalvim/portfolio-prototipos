@@ -51,14 +51,14 @@ window.Conteudo = (() => {
     'Agnelo Pacheco': 'pilha', 'AGECEF': 'cerquilha', 'Duoo Forneria': 'garfo', 'Dudu Ricci': 'camiseta', '+Qpalavras': 'flamula',
     'FC Arquitetura': 'planta', 'Bruno e Leandro': 'disco', 'Pedro, Paulo e Matheus': 'notas', 'MEB': 'podio', 'Carrasco Games': 'halter',
     'AlvSports': 'raquete', 'Iate Clube de Brasília': 'medalha', 'Notecar': 'velocimetro', 'MediQia': 'capsula',
-    'CoachOS': 'prancheta', 'OXO': 'velha', 'TPM': 'ciclo', 'Gift': 'presente', 'Instituto Laurent': 'livreto',
+    'CoachOS': 'prancheta', 'OXO': 'velha', 'TPM': 'ciclo', 'Gift': 'presente', 'Eztuttor': 'livreto', 'Instituto Laurent': 'livreto',
     // clientes de 07/12/2026: sinais já desenhados (os de enfeite da b-placas), escolhidos aqui. Falta alinhar com a b-placas
     'Câmara dos Deputados': 'arcos', 'Bichos em Revista': 'peixe', 'D.O.T.S. Gráfica Digital': 'pontilhado', 'Enjoy Hair Make Up': 'pente', 'Gira Sol': 'sol',
     'JL Rodrigues & Consultores Associados': 'colchete', 'Porão do Rock': 'antena', 'Revista Questão': 'olho', 'Sinduscon-DF': 'casa', 'Taty Joalheiros': 'elo',
   };
   // o que o Beto fez (chave "cliente/projeto" vence "cliente"). Textos já conferidos na b-placas; nada inventado aqui
   const FIZ = window.FIZ || {};   // textos em ../comum/fiz.js, iguais nos dois protótipos
-  const SEM_TELA = ['CoachOS', 'OXO', 'TPM', 'Gift'];     // apps sem tela escolhida ainda: o ponto existe, a peça não se inventa
+  const SEM_TELA = ['CoachOS', 'OXO', 'TPM', 'Gift', 'Eztuttor'];     // apps sem tela escolhida ainda: o ponto existe, a peça não se inventa
   const CASO = { Notecar: '../caso/notecar/index.html' };  // case pronto (segue caso/MODELO.md)
 
   const PECAS = window.PECAS || [], AT = new Set(window.ATENDIDOS || []);
