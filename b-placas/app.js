@@ -5,6 +5,10 @@
 (() => {
 'use strict';
 const Q = new URLSearchParams(location.search);
+// variantes em estudo (12/12/2026), a versão sem parâmetro continua a de sempre: ?parede=neon (placas sem link mais pastel, moldura das
+// placas com link em neon) e ?interno=novo (todo tópico abre a folha que rola, com um bloco por cliente, tudo em placa pintada: ver variantes.css)
+const NEON = Q.get('parede') === 'neon', I2 = Q.get('interno') === 'novo';
+document.body.classList.toggle('neon', NEON); document.body.classList.toggle('i2', I2);
 
 // ---------- parâmetros: ajuste aqui (ou ao vivo em window.__proto.M; os de montagem pedem __proto.monta())
 const M = {
@@ -117,9 +121,11 @@ const agrupa = (ps, chave) => { const m = new Map(); for (const p of ps) { const
 const sinalDe = (top, cli) => SINAL[top + '/' + cli] || SINAL[cli] || SINAL[Object.keys(SINAL).find(k => k.endsWith('/' + cli))] || 'alvo';
 TOPICOS.forEach((t, k) => {
   K[t.id] = k;
+  t.topico = !t.folha;             // é um tópico (vai no grupo «Tópicos» do menu e tem placas de cliente na zona dele), mesmo quando abre folha
+  if (I2) t.folha = true;          // interno novo: todo tópico abre a folha que rola, um bloco por cliente, como na cidade
   t.itens = PECAS.filter(p => p.top === t.id);
   // `pecas` é só o que vai para a galeria em arco: verificar.py e ../responsivo.py abrem «#id» de toda entrada com `pecas` esperando a galeria
-  t.pecas = t.folha ? [] : t.itens;
+  t.pecas = t.topico ? t.itens : [];
   t.clientes = [];
   t.pecas.forEach((p, i) => {
     let c = t.clientes.find(c => c.nome === p.cli);
@@ -147,6 +153,8 @@ for (const c of CLIENTES) {
   EIXO.atendidos = { nome: 'Clientes atendidos', grupos, lista: grupos.flatMap(g => g.pecas) };
 }
 const hrefCli = p => (MEU.has(p.cli) ? '' : '#clientes/' + (ATEND.has(p.cli) ? 'atendidos' : slug(p.cli)));   // a página do cliente da peça (ou «Clientes atendidos»); o que é do Beto não tem
+// case pronto (segue ../caso/MODELO.md). Das placas o case abre com a pele das placas (?tema=placas, ../caso/placas.css) e volta para esta variante
+const CASO = { Notecar: '../caso/notecar/index.html?tema=placas' + (I2 ? '&interno=novo' : '') };
 {
   const lg = TOPICOS[K.logos], cl = TOPICOS[K.clientes], pf = TOPICOS[K.perfil];
   lg.n = lg.itens.length; lg.conta = plural(lg.n, 'marca', 'marcas');
@@ -249,11 +257,14 @@ function monta() {
   const jeito = (op, sz0, sz1, sw0, sw1) => `--sz:${(sz0 + rnd() * (sz1 - sz0)).toFixed(0)}%;--sw:${(sw0 + rnd() * (sw1 - sw0)).toFixed(1)};--op:${op.toFixed(2)};`;
   // a tinta de uma placa de parede: fundo sorteado (nunca o da vizinha da esquerda) e saído de um balde um pouco diferente a cada vez;
   // traço sorteado só entre as tintas que dão contraste sobre ele. Se nenhuma der com a transparência sorteada, vai creme ou noite, cheio.
+  // parede neon: a placa sem link perde 40 % da saturação (fundo e traço), para a cor cheia ficar só em quem tem link. Feito na tinta, não em
+  // filtro por placa (seriam centenas de camadas); o contraste do traço é medido já na cor pastel
+  const pastel = c => { if (!NEON) return c; const g = .3 * c[0] + .59 * c[1] + .11 * c[2]; return mescla(c, [g, g, g], .6); };
   const pinta = () => {
-    const base = ult = sorteia(PAREDE, e => e[0] !== ult), k = .93 + rnd() * .14, f = rgb(base).map(v => Math.min(255, v * k));
-    let op = .76 + rnd() * .2, t = sorteia(TINTAS, e => serve(rgb(e[0]), f, op));
+    const base = ult = sorteia(PAREDE, e => e[0] !== ult), k = .93 + rnd() * .14, f = pastel(rgb(base).map(v => Math.min(255, v * k)));
+    let op = .76 + rnd() * .2, t = sorteia(TINTAS, e => serve(pastel(rgb(e[0])), f, op));
     if (!t) { op = 1; t = lum(f) > .18 ? '#001123' : '#ffefc4'; }
-    return { base, c: hex(f), t, op };
+    return { base, c: hex(f), t: hex(pastel(rgb(t))), op };
   };
   // moldura riscada à mão: só as placas com conteúdo têm. É o que as separa do enfeite agora que a parede inteira tem cor
   const moldura = (nome, semente, o) => Sinais.svg(nome, semente, o).replace('<svg', '<svg class="mold"');
@@ -265,8 +276,8 @@ function monta() {
       const { base, c, t, op } = pinta();
       let cls = 'pl enf' + borda, st = `--c:${c};--t:${t};` + jeito(op, 58, 80, 2.5, 4.5);
       if (rnd() < M.demao) {   // segunda demão: outra cor da parede por cima de parte da placa, desde que o traço continue legível sobre ela
-        const p = sorteia(PAREDE, e => e[0] !== base && serve(rgb(t), rgb(e[0]), op));
-        if (p) { cls += ' m' + (1 + Math.floor(rnd() * 4)); st += `--p:${p};`; }
+        const p = sorteia(PAREDE, e => e[0] !== base && serve(rgb(t), pastel(rgb(e[0])), op));
+        if (p) { cls += ' m' + (1 + Math.floor(rnd() * 4)); st += `--p:${hex(pastel(rgb(p)))};`; }
       }
       const sinal = rnd() < M.glifos
         ? `<svg viewBox="0 0 100 100" class="gl" aria-hidden="true" focusable="false"><text x="50" y="52" text-anchor="middle" dominant-baseline="central" transform="rotate(${rota().toFixed(0)} 50 50)" filter="url(#mao${1 + (i & 1)})">&#x${GLIFOS[Math.floor(rnd() * GLIFOS.length)].toString(16)};</text></svg>`
@@ -288,7 +299,7 @@ function monta() {
       // o nome cabe sem quebrar palavra: o corpo cede se a palavra mais longa não couber nas duas colunas («Logomarcas»)
       const n = s.t.n, fst = Math.min(u * .27, (2 * passo - g) * .8 / (Math.max(...s.t.nome.split(' ').map(w => w.length)) * .62));
       html += `<button type="button" class="pl con top" style="${pos}--cor:${s.t.cor};--tinta:${s.t.tinta};--fst:${fst.toFixed(1)}px" ${n ? '' : 'aria-disabled="true" '}` +
-        `aria-label="${s.t.nome}: ${n ? (s.t.folha ? s.t.conta : `tópico com ${s.t.conta}`) + '. Entrar.' : 'em breve.'}"><span class="cara"><span class="f">${Sinais.svg(s.t.id, 11 + s.k, { j: 1.2 })}</span>` +
+        `aria-label="${s.t.nome}: ${n ? (s.t.topico ? `tópico com ${s.t.conta}` : s.t.conta) + '. Entrar.' : 'em breve.'}"><span class="cara"><span class="f">${Sinais.svg(s.t.id, 11 + s.k, { j: 1.2 })}</span>` +
         `<span class="v"><b>${s.t.nome}</b><small>${n ? s.t.conta : 'em breve'}</small></span>${moldura('moldurao', 31 + s.k, { j: 1.2, duplo: true, h: 100 * (s.h * passo - g) / (s.w * passo - g) })}</span></button>`;
     }
   });
@@ -822,7 +833,7 @@ const itemMenu = (t, k) => (t.n
   ? `<li><a href="#${t.id}" data-k="${k}">${selo(t, k)}${t.longo || t.nome}</a></li>`
   : `<li><span class="breve">${selo(t, k)}${t.longo || t.nome} <small>· em breve</small></span></li>`);
 el.menuLista.innerHTML = `<li class="grupo"><button type="button" id="menu-top" aria-expanded="false" aria-controls="menu-sub">Tópicos</button>` +
-  `<ul id="menu-sub">${TOPICOS.map((t, k) => (t.folha ? '' : itemMenu(t, k))).join('')}</ul></li>` + TOPICOS.map((t, k) => (t.folha ? itemMenu(t, k) : '')).join('');
+  `<ul id="menu-sub">${TOPICOS.map((t, k) => (t.topico ? itemMenu(t, k) : '')).join('')}</ul></li>` + TOPICOS.map((t, k) => (t.topico ? '' : itemMenu(t, k))).join('');
 const menuTop = $('#menu-top');
 const abreTopicos = sim => { menuTop.parentNode.classList.toggle('aberto', sim); menuTop.setAttribute('aria-expanded', String(sim)); };
 function fechaMenu() { el.menu.classList.remove('aberto'); el.menuBtn.setAttribute('aria-expanded', 'false'); abreTopicos(false); }
@@ -1195,21 +1206,34 @@ const Folha = (() => {
   const tem = it => !!(it.livro && window.LIVROS?.[it.livro]);   // a peça tem livro para folhear (na marca: o manual de identidade visual)
   const selinho = (t, sinal, k) => `<span class="selo" style="--cor:${t.cor};--tinta:${t.tinta}" aria-hidden="true">${Sinais.svg(sinal, 11 + k, { j: 1 })}</span>`;
   // card de peça: a moldura é de vidro, a imagem é a peça inteira. `i` é a posição na fila do lugar (é o que o endereço da peça leva)
+  // no interno novo (I2) o card é uma placa pintada, com a moldura riscada à mão e um nada de inclinação, como os cards da cidade
+  const giro = i => (((i * 37) % 9) - 4) * .22;
   function cartao(a, it, i, linha) {
     const manual = it.top === 'logos' && tem(it) ? `<span class="c-manual">${Sinais.svg('livreto', 5, { j: 1 })}Manual de identidade visual · ${window.LIVROS[it.livro].n} páginas</span>` : '';
-    return `<a class="cartao" href="${endereco({ ...a, n: 'peca', i })}" data-ir data-i="${i}" data-img="${it.img}"><span class="c-img"><img loading="lazy" decoding="async" draggable="false" src="img/${it.img}-g.webp" alt="" style="aspect-ratio:${it.ar};${it.ar >= 1 ? 'width:100%' : 'height:100%'}"></span>` +
-      `<b class="c-t">${esc(it.t)}</b><span class="c-m">${esc(linha.filter(Boolean).join(' · '))}</span>${manual}</a>`;
+    const mold = I2 && it.top !== 'logos' ? `<span class="mold" data-s="${i * 7 + 3}" aria-hidden="true"></span>` : '';   // molda() risca, depois do layout
+    return `<a class="cartao" href="${endereco({ ...a, n: 'peca', i })}" data-ir data-i="${i}" data-img="${it.img}"${I2 ? ` style="--r:${giro(i)}deg"` : ''}><span class="c-img"><img loading="lazy" decoding="async" draggable="false" src="img/${it.img}-g.webp" alt="" style="aspect-ratio:${it.ar};${it.ar >= 1 ? 'width:100%' : 'height:100%'}"></span>` +
+      `<b class="c-t">${esc(it.t)}</b><span class="c-m">${esc(linha.filter(Boolean).join(' · '))}</span>${manual}${mold}</a>`;
   }
-  // um grupo de peças: cabeçalho de vidro escuro (nome, contagem, o que o Beto fez, e o link para o tópico) e os cards
+  // um grupo de peças: cabeçalho (nome, contagem, o que o Beto fez, e o link para o outro eixo) e os cards.
+  // g.t = grupo de tópico/projeto na página de um cliente; g.top = grupo de cliente na página de um tópico (I2); nenhum dos dois = «Clientes atendidos»
   function grupo(a, g, i0, j) {
-    const tops = g.t ? [g.t] : [...new Set(g.pecas.map(p => TOPICOS[K[p.top]]))].filter(Boolean), fiz = g.t ? FIZ[g.cli + '/' + g.proj] : FIZ[g.cli];
+    const tops = g.t ? [g.t] : g.top ? [] : [...new Set(g.pecas.map(p => TOPICOS[K[p.top]]))].filter(Boolean), fiz = g.t ? FIZ[g.cli + '/' + g.proj] : FIZ[g.cli];
     const nome = g.t ? [g.t.longo || g.t.nome, g.proj].filter(Boolean).join(' · ') : g.cli;
-    const vai = tops.map(t => `<a class="g-ir" href="#${t.id}" data-ir${t.folha ? '' : ` data-i0="${t.itens.indexOf(g.pecas.find(p => p.top === t.id))}"`}>Ver em ${t.nome}</a>`).join('');
-    return `<section class="grupo" aria-labelledby="g-${j}"${g.t ? '' : ` data-cli="${esc(g.cli)}"`}><header class="g-cabeca vidro-e">${g.t ? selinho(g.t, g.t.id, K[g.t.id]) : ''}<h3 id="g-${j}">${esc(nome)}</h3>` +
-      `<small>${plural(g.pecas.length, 'peça', 'peças')}</small>${vai}${fiz ? `<p class="g-fiz">${esc(fiz)}</p>` : ''}</header>` +
-      `<div class="cartoes">${g.pecas.map((p, k) => cartao(a, p, i0 + k, g.t ? [p.a, p.fmt] : [TOPICOS[K[p.top]]?.nome, p.a, p.fmt])).join('')}</div></section>`;
+    let vai = tops.map(t => `<a class="g-ir" href="#${t.id}" data-ir${t.topico ? ` data-i0="${t.itens.indexOf(g.pecas.find(p => p.top === t.id))}" data-foco="${esc(g.cli)}"` : ''}>Ver em ${t.nome}</a>`).join('');
+    if (g.top) {   // na página do tópico: o cabeçalho leva à página do cliente (quem tem); o Notecar leva também ao case
+      const h = hrefCli(g.pecas[0]);
+      vai = (h ? `<a class="g-ir" href="${h}" data-ir data-foco="${esc(g.cli)}">${ATEND.has(g.cli) ? 'Em Clientes atendidos' : 'Página do cliente'}</a>` : '') +
+        (CASO[g.cli] ? `<a class="g-ir caso" href="${CASO[g.cli]}" target="_blank" rel="noopener">Ver o case completo<span class="so-leitor"> (abre em outra aba)</span></a>` : '');
+    }
+    const selo = g.t ? selinho(g.t, g.t.id, K[g.t.id]) : g.top ? selinho(g.top, g.cli === 'Clientes atendidos' ? 'clientes' : sinalDe(g.top.id, g.cli), K[g.top.id]) : '';
+    const sub = g.top && MEU.has(g.cli) ? rotMeu(g.pecas[0]) + ' · ' : '';
+    return `<section class="grupo" aria-labelledby="g-${j}"${g.t ? '' : ` data-cli="${esc(g.cli)}"`}>${I2 ? `<span class="lt" aria-hidden="true">${pad(j + 1)}</span>` : ''}<header class="g-cabeca vidro-e">${selo}<h3 id="g-${j}">${esc(nome)}</h3>` +
+      `<small>${sub}${plural(g.pecas.length, 'peça', 'peças')}</small>${vai}${fiz ? `<p class="g-fiz">${esc(fiz)}</p>` : ''}</header>` +
+      `<div class="cartoes">${g.pecas.map((p, k) => cartao(a, p, i0 + k, g.t ? [p.a, p.fmt] : g.top ? [p.proj, p.a, p.fmt] : [TOPICOS[K[p.top]]?.nome, p.a, p.fmt])).join('')}</div></section>`;
   }
   function grupos(a, gs) { let i = 0; return gs.map((g, j) => { const h = grupo(a, g, i, j); i += g.pecas.length; return h; }).join(''); }
+  // índice da página do tópico (I2): um botão por cliente, em fluxo; rola a folha até o bloco. Botão, não âncora: um «#g-3» na URL derrubaria o histórico do app
+  const indice = (gs, rot) => `<nav class="indice" aria-label="Ir para ${rot}"><span class="etq">Por cliente</span>${gs.map((g, j) => `<button type="button" data-g="${j}">${esc(g.cli)}<small>${g.pecas.length}</small></button>`).join('')}</nav>`;
   function clientes(t) {
     const li = (href, sinal, nome, linha) => `<li><a class="cli-c vidro-e" href="${href}" data-ir>${selinho(t, sinal, K.clientes)}<b>${esc(nome)}</b><small>${esc(linha)}</small></a></li>`;
     return `<ul class="rol">${CLIENTES.map(c => { const E = EIXO[slug(c)]; return li('#clientes/' + slug(c), sinalDe('', c), c, plural(E.lista.length, 'peça', 'peças') + ' · ' + [...new Set(E.grupos.map(g => g.t.nome))].join(', ')); }).join('')}` +
@@ -1237,6 +1261,13 @@ const Folha = (() => {
       html = `<div class="cartoes marcas">${t.itens.map((p, i) => cartao(a, p, i, [MEU.has(p.cli) ? rotMeu(p) : p.cli, p.a, p.mais.length ? plural(p.mais.length + 1, 'versão', 'versões') : ''])).join('')}</div>`;
     } else if (t.id === 'perfil') {
       nome = PERFIL.nome; sub = `${esc(PERFIL.titulo)}<br>${esc(PERFIL.local)} · Designer desde ${PERFIL.desde}`; html = perfil(PERFIL);
+    } else if (t.topico) {   // interno novo: a página do tópico, um bloco por cliente, na ordem das peças (como a tela do tópico na cidade)
+      const gs = agrupa(t.itens, p => p.cli).map(g => ({ t: null, top: t, proj: '', cli: g[0].cli, pecas: g })), apps = t.id === 'apps';
+      const nCli = gs.filter(g => !MEU.has(g.cli)).length;
+      olho = 'Tópico'; nome = t.longo || t.nome;
+      sub = `${t.conta} · ${apps ? plural(gs.length, 'projeto', 'projetos') : plural(nCli, 'cliente', 'clientes')}`;
+      html = (gs.length > 1 ? indice(gs, `${apps ? 'um projeto' : 'um cliente'} de ${t.nome}`) : '') + grupos(a, gs);
+      if (!a.foco && a.i0) a.foco = t.itens[a.i0]?.cli;   // veio da placa pequena de um cliente na parede (ou de um link com a peça): a página abre no bloco dele
     } else if (!E) {
       olho = 'Por cliente'; sub = `${plural(CLIENTES.length, 'cliente com página própria', 'clientes com página própria')}` + (ATEND.size ? ` · ${ATEND.size} em «Clientes atendidos»` : ''); html = clientes(t);
     } else if (a.sub === 'atendidos') {
@@ -1246,14 +1277,33 @@ const Folha = (() => {
       olho = 'Cliente'; sub = `${plural(E.lista.length, 'peça', 'peças')} em ${plural(nt, 'tópico', 'tópicos')}` + (FIZ[E.nome] ? `<br>${esc(FIZ[E.nome])}` : ''); html = grupos(a, E.grupos);
     }
     $('#folha-selo').innerHTML = Sinais.svg(t.id, 11 + a.cat, { j: 1 });
+    $('#folha-mold').dataset.s = 31 + a.cat; $('#folha-mold').innerHTML = '';   // a moldura riscada da placa larga do cabeçalho: molda() risca, depois do layout
     $('#folha-olho').textContent = olho; tit.textContent = nome; $('#folha-sub').innerHTML = sub;
     corpo.innerHTML = html;
     raiz.hidden = false; raiz.inert = false; raiz.setAttribute('aria-label', nome);
     const alvo = a.foco && [...corpo.querySelectorAll('.grupo')].find(g => g.dataset.cli === a.foco);   // veio da marca de uma peça: abre já no cliente dela
     raiz.scrollTop = alvo ? Math.max(0, alvo.offsetTop - 12) : a.y || 0;
     Palavra.move(raiz.scrollTop * M.palavra.rola);
-    requestAnimationFrame(() => { if (!st.ativo) return; raiz.classList.add('viva'); (alvo?.querySelector('a') || tit).focus({ preventScroll: true }); });
+    requestAnimationFrame(() => { if (!st.ativo) return; molda(); raiz.classList.add('viva'); (alvo?.querySelector('a') || tit).focus({ preventScroll: true }); });
   }
+  // interno novo: a moldura riscada à mão do cabeçalho e de cada card é desenhada em px, no tamanho real da placa, depois do layout (esticar o
+  // desenho de 100 × 100 da parede deformava o traço: os lados viravam barriga). Quatro lados, riscados duas vezes, cada risco passando do canto
+  function risca(w, h, semente, m) {
+    const r = Sinais.rng(semente), J = () => (r() - .5) * 2.2; let d = '';
+    for (let v = 0; v < 2; v++) for (const [x0, y0, x1, y1] of [[m, m, w - m, m], [w - m, m, w - m, h - m], [w - m, h - m, m, h - m], [m, h - m, m, m]]) {
+      const ex = Math.sign(x1 - x0), ey = Math.sign(y1 - y0), a = 1 + r() * 5, b = 1 + r() * 5;
+      d += `M${(x0 - ex * a + J()).toFixed(1)} ${(y0 - ey * a + J()).toFixed(1)}L${(x1 + ex * b + J()).toFixed(1)} ${(y1 + ey * b + J()).toFixed(1)}`;
+    }
+    return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false"><path class="tr" d="${d}"/></svg>`;
+  }
+  function molda() {
+    if (!I2 || !st.ativo) return;
+    for (const e of raiz.querySelectorAll('.f-mold, .cartao .mold')) {
+      const w = e.offsetWidth, h = e.offsetHeight;
+      if (w && h) e.innerHTML = risca(Math.round(w), Math.round(h), +e.dataset.s || 1, e.classList.contains('f-mold') ? 12 : 7);
+    }
+  }
+  if (I2 && 'ResizeObserver' in window) new ResizeObserver(() => molda()).observe(raiz);   // a largura dos cards muda com a janela
   function sai() {
     if (!st.ativo) return;
     st.ativo = false; raiz.classList.remove('viva');
@@ -1266,6 +1316,12 @@ const Folha = (() => {
     return r && r.width > 4 && r.bottom > 0 && r.top < innerHeight ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
   }
   raiz.addEventListener('scroll', () => { if (st.ativo && nivel === 'folha') Palavra.move(raiz.scrollTop * M.palavra.rola); }, { passive: true });
+  corpo.addEventListener('click', e => {   // índice: rola até o bloco e põe o foco no primeiro card dele
+    const b = e.target.closest('.indice button'), g = b && corpo.querySelectorAll('.grupo')[+b.dataset.g];
+    if (!g) return;
+    raiz.scrollTo({ top: Math.max(0, g.offsetTop - 12), behavior: RM ? 'instant' : 'smooth' });
+    g.querySelector('a')?.focus({ preventScroll: true });
+  });
   return { st, entra, sai, ret, rolagem: () => raiz.scrollTop, foca: i => card(i)?.focus() };
 })();
 
@@ -1331,10 +1387,10 @@ const Peca = (() => {
     // os dois eixos: no tópico (e em Logomarcas) o cliente é link para a página dele; na página do cliente, o tópico é link para a galeria, já nesta peça
     const liga = (href, txt, extra) => `<a href="${href}" data-ir${extra}>${esc(txt)}</a>`;
     const linhas = [[MEU.has(it.cli) ? rotMeu(it) : 'Cliente', it.cli, base.sub || !hrefCli(it) ? '' : liga(hrefCli(it), it.cli, ` data-foco="${esc(it.cli)}"`)], ['Projeto', it.proj],
-      ...(tp ? [['Tópico', base.sub ? tp.longo || tp.nome : '', liga('#' + tp.id, tp.longo || tp.nome, tp.folha ? '' : ` data-i0="${tp.itens.indexOf(it)}"`)]] : []),   // peça sem tópico (AGECEF, FC Arquitetura): só mora em «Clientes atendidos»
+      ...(tp ? [['Tópico', base.sub ? tp.longo || tp.nome : '', liga('#' + tp.id, tp.longo || tp.nome, tp.topico ? ` data-i0="${tp.itens.indexOf(it)}" data-foco="${esc(it.cli)}"` : '')]] : []),   // peça sem tópico (AGECEF, FC Arquitetura): só mora em «Clientes atendidos»
       ['Ano', it.a], ['Formato', it.fmt]].filter(l => l[1]);
     $('#peca-ficha').innerHTML = linhas.map(([a, b, link]) => `<div><dt>${a}</dt><dd>${link || esc(b)}</dd></div>`).join('') + (fiz ? '' : '<div><dt>O que o Beto fez</dt><dd class="falta">a descrever</dd></div>');
-    $('#peca-txt').innerHTML = (fiz ? esc(fiz) : '') + (it.cli === 'Notecar' ? ' <a href="../caso/notecar/index.html" target="_blank" rel="noopener">Ver o case completo do Notecar</a>' : '');
+    $('#peca-txt').innerHTML = (fiz ? esc(fiz) : '') + (it.cli === 'Notecar' ? ` <a href="${CASO.Notecar}" target="_blank" rel="noopener">Ver o case completo do Notecar</a>` : '');
     $('#peca-txt').hidden = !fiz && it.cli !== 'Notecar';
     $('#peca-dentro').innerHTML = it.mais.length && !car   // as imagens do carrossel já estão na tira; «por dentro» é das peças de várias páginas
       ? `<p class="nota" aria-hidden="true">${it.top === 'logos' ? 'outras versões' : 'por dentro'}</p>` + it.mais.map(m => `<figure style="--ar:${m.ar}"><img loading="lazy" decoding="async" src="img/${m.img}.webp" alt="${esc(it.t)}: ${esc(m.leg)}" style="aspect-ratio:${m.ar}"><figcaption>${esc(m.leg)}</figcaption></figure>`).join('')

@@ -137,6 +137,11 @@ figcaption .etq{display:block;margin-bottom:2px;color:var(--grafite)}
 }
 @media (prefers-reduced-motion:reduce){main{animation:none}*{transition-duration:.01s!important}}
 </style>
+<script>
+/* Aberto do protótipo das placas (?tema=placas): veste a pele das placas (../placas.css). document.write para a folha entrar antes da
+   primeira pintura, sem piscar a versão clara. Sem o parâmetro, nada muda: a cidade abre o case como sempre. */
+if (new URLSearchParams(location.search).get('tema') === 'placas') document.write('<link rel="stylesheet" href="../placas.css">');
+</script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -354,7 +359,14 @@ figcaption .etq{display:block;margin-bottom:2px;color:var(--grafite)}
 </footer>
 
 <script>
-/* Voltar: sozinho, sai com a mesma curva e vai para o mundo; embutido (iframe do mundo), só avisa o pai. */
+/* Voltar: sozinho, sai com a mesma curva e vai para o mundo; embutido (iframe do mundo), só avisa o pai.
+   Vindo das placas (?tema=placas), o voltar leva à parede, na mesma variante de onde saiu (?interno=novo), e abre Apps */
+const Q = new URLSearchParams(location.search);
+if (Q.get('tema') === 'placas') {
+  const h = '../../b-placas/index.html' + (Q.get('interno') ? '?interno=' + Q.get('interno') : '') + '#apps';
+  document.querySelectorAll('[data-voltar]').forEach(a => { a.href = h; a.textContent = '← Voltar à parede'; });
+  document.querySelector('.saidas a:not([data-voltar])').hidden = true;   // «próximo trabalho» ainda aponta para o protótipo antigo
+}
 const mundo = document.querySelector('[data-voltar]').href;
 const sair = e => {
   e?.preventDefault();

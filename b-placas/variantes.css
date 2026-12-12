@@ -1,0 +1,73 @@
+/* Variantes em estudo (Beto, 12/12/2026). A versão sem parâmetro não passa por aqui; o app.js põe a classe no <body> pela URL.
+   body.neon  (?parede=neon)  a parede: placa sem link mais pastel (feito na tinta, em app.js) e moldura de quem tem link em neon.
+   body.i2    (?interno=novo) as páginas internas: placas pintadas sobre o rejunte, com a estrutura das páginas da cidade
+                              (etiqueta em caixa alta, título grande, índice, um bloco por cliente com número de lote, cards com moldura riscada). */
+
+/* ---------- parede neon. Só as ~25 placas com conteúdo levam filtro: o enfeite continua sem camada de efeito */
+.neon .con .mold{--op:1;filter:drop-shadow(0 0 1px currentColor) drop-shadow(0 0 4px currentColor)}
+.neon .top .mold{--sw:3.3}
+.neon .con .cara{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.26),inset 0 0 0 1px rgba(0,0,0,.22),0 0 22px -6px var(--cor)}
+.neon .pl.aberta .cara{filter:drop-shadow(0 5px 9px rgba(0,0,0,.55)) drop-shadow(0 0 10px var(--cor))}
+
+/* ---------- interno novo */
+.i2{--placa:#efe7d2;--placa-t:#001123;
+  --pele:linear-gradient(152deg,rgba(255,255,255,.1),rgba(255,255,255,0) 44%,rgba(0,0,0,.17)),url(img/grao.png);   /* a mesma pele das placas da parede */
+  --bisel:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.26),inset 0 0 0 1px rgba(0,0,0,.22)}
+.i2 #chao{background:url(img/grao.png),var(--rejunte)}             /* o chão é o rejunte da parede, não o azul */
+.i2 .fantasma{--fant:.34}
+.i2:not([data-nivel="parede"]) #cabeca{background:rgba(0,7,15,.97);box-shadow:0 1px 0 rgba(255,239,196,.18)}
+/* etiqueta em caixa alta, como na cidade */
+.i2 .olho,.i2 .etq{font:700 11px/1.3 var(--interface);letter-spacing:.16em;text-transform:uppercase}
+.i2 .olho .selo{font-size:15px}
+/* placa escura: onde vai texto claro (perfil, página da peça, grupos de «Clientes atendidos») */
+.i2 .vidro-e,.i2 .peca-txt{background:var(--pele),var(--noite);box-shadow:var(--bisel);border-radius:3px}
+.i2 .pf .vidro-e{background:var(--pele),var(--noite)}
+/* cabeçalho da página: a placa que foi clicada na parede, agora larga, com a moldura riscada */
+.i2 .f-topo{position:relative;justify-self:stretch;max-width:none;padding:clamp(18px,3vw,30px) clamp(20px,3.6vw,40px) clamp(22px,3.4vw,36px);background:var(--pele),var(--cor);color:var(--tinta);box-shadow:var(--bisel)}
+.i2 .f-topo .olho{color:inherit;opacity:.92}
+.i2 .f-topo .olho .selo{background:var(--tinta);color:var(--cor)}
+.i2 .f-topo h2{margin-top:12px;font-size:clamp(34px,7.4vw,66px);max-width:22ch}
+.i2 .f-sub{color:inherit;opacity:.86;font-weight:600;max-width:70ch}
+/* as molduras riscadas (cabeçalho e cards) vêm do app.js (Folha.molda), em px: o viewBox tem o tamanho da placa, e --sw vale em px */
+.i2 .f-mold,.i2 .cartao .mold{position:absolute;inset:0;pointer-events:none}
+.i2 .f-mold svg,.i2 .cartao .mold svg{display:block;width:100%;height:100%;overflow:visible}
+.i2 .f-mold{color:var(--tinta);--sw:2.2;--op:.85}
+/* índice «Por cliente»: plaquinhas claras em fluxo; o clique rola a página até o bloco */
+.i2 .indice{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:0 2px}
+.i2 .indice .etq{color:rgba(255,239,196,.82);margin-right:4px}
+.i2 .indice button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;border-radius:3px;background:var(--pele),var(--placa);color:var(--placa-t);box-shadow:var(--bisel);font:700 13.5px/1 var(--interface);transition:transform .2s var(--ease),background-color .2s,color .2s}
+.i2 .indice button small{font:600 12px/1 var(--interface);opacity:.7}
+.i2 .indice button:active{transform:scale(.97)}
+/* bloco de um cliente (ou tópico, na página do cliente): cabeçalho aberto sobre o rejunte, um fio em cima e o número do lote no canto */
+.i2 .grupo{position:relative;padding-top:6px}
+.i2 .lt{position:absolute;right:2px;top:12px;z-index:0;font:800 56px/1 var(--titulo);letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1px rgba(255,239,196,.26);pointer-events:none;user-select:none}
+.i2 .g-cabeca{position:relative;z-index:1;background:none;box-shadow:none;border-radius:0;padding:14px 88px 10px 4px;border-top:1.5px solid rgba(255,239,196,.4);gap:8px 14px}   /* a direita fica livre para o número do lote */
+.i2 .g-cabeca h3{font-size:clamp(20px,4.8vw,26px)}
+.i2 .g-ir{border-color:rgba(255,239,196,.55);border-radius:3px}
+.i2 .g-ir.caso{background:var(--pele),var(--cor);border-color:transparent;color:var(--tinta);box-shadow:var(--bisel)}
+.i2 .g-ir.caso::after{content:"↗"}
+/* card: placa clara pintada, um nada inclinada, com a moldura riscada; a imagem continua inteira */
+.i2 .cartoes{gap:14px 12px;grid-template-columns:repeat(auto-fill,minmax(clamp(140px,15vw,200px),1fr))}
+.i2 .cartao{position:relative;background:var(--pele),var(--placa);color:var(--placa-t);box-shadow:var(--bisel),0 18px 30px -20px rgba(0,0,0,.85);transform:rotate(var(--r,0deg));transition:transform .25s var(--ease)}
+.i2 .cartao .mold{color:var(--placa-t);--sw:1.6;--op:.5;transition:color .2s}
+.i2 .c-img{padding:4px}
+.i2 .c-t{font-size:15px}
+.i2 .cartao:active{transform:rotate(0deg) scale(.98)}
+/* lista de clientes: plaquinhas claras com o sinal de cada um, como as placas pequenas da parede */
+.i2 .cli-c{background:var(--pele),var(--placa);color:var(--placa-t);box-shadow:var(--bisel)}
+.i2 .cli-c small{color:#1d2630}
+/* página da peça: a prova e as páginas internas em placa clara; a coluna do texto em placa escura */
+.i2 .prova,.i2 .dentro figure{background:var(--pele),var(--placa);box-shadow:var(--bisel),0 22px 40px -18px rgba(0,0,0,.7)}
+.i2 .peca-txt{padding:clamp(18px,2.6vw,32px)}
+.i2 #peca-t{font-size:clamp(30px,7.6vw,56px)}
+.i2 .peca-nav button,.i2 .folhear{border-radius:3px}
+.i2 .peca-nav .prox{background:var(--pele),var(--cor);box-shadow:var(--bisel)}
+.i2 .pf-links a,.i2 .pf-tags li{border-radius:3px}
+@media (hover:hover){
+  .i2 .indice button:hover{background:var(--pele),var(--cor);color:var(--tinta);transform:translateY(-2px)}
+  .i2 .cartao:hover{transform:rotate(0deg) translateY(-3px)}
+  .i2 .cartao:hover .mold{color:var(--cor);--op:1}
+  .i2 .cli-c:hover{background:var(--pele),var(--cor);color:var(--tinta)}
+  .i2 .cli-c:hover small{color:inherit}
+}
+@media (prefers-reduced-motion:reduce){ .i2 .cartao,.i2 .indice button{transition:none} }
