@@ -1223,6 +1223,8 @@ const Folha = (() => {
     return `<a class="cartao${mold ? ' m' : ''}" href="${endereco({ ...a, n: 'peca', i })}" data-ir data-i="${i}" data-img="${it.img}"${I2 ? ` style="--r:${giro(i)}deg"` : ''}><span class="c-img"><img loading="lazy" decoding="async" draggable="false" src="img/${it.img}-g.webp" alt="" style="aspect-ratio:${it.ar};${it.ar >= 1 ? 'width:100%' : 'height:100%'}"></span>` +
       `<b class="c-t">${esc(it.t)}</b><span class="c-m">${esc(linha.filter(Boolean).join(' · '))}</span>${manual}${mold}</a>`;
   }
+  // ATENÇÃO (15/12/2026): na página do tópico (g.top) o card leva o número da peça na fila do TÓPICO, não a ordem na tela: agrupa() junta peças
+  // do mesmo cliente que não são vizinhas na fila, e contar em sequência abria a peça errada (a «Primavera» do Senado abria o cardápio da Duoo)
   // um grupo de peças: cabeçalho (nome, contagem, o que o Beto fez, e o link para o outro eixo) e os cards.
   // g.t = grupo de tópico/projeto na página de um cliente; g.top = grupo de cliente na página de um tópico (I2); nenhum dos dois = «Clientes atendidos»
   function grupo(a, g, i0, j) {
@@ -1238,7 +1240,7 @@ const Folha = (() => {
     const sub = g.top && MEU.has(g.cli) ? rotMeu(g.pecas[0]) + ' · ' : '';
     return `<section class="grupo" aria-labelledby="g-${j}"${g.t ? '' : ` data-cli="${esc(g.cli)}"`}>${I2 ? `<span class="lt" aria-hidden="true">${pad(j + 1)}</span>` : ''}<header class="g-cabeca vidro-e">${selo}<h3 id="g-${j}">${esc(nome)}</h3>` +
       `<small>${sub}${plural(g.pecas.length, 'peça', 'peças')}</small>${vai}${fiz ? `<p class="g-fiz">${esc(fiz)}</p>` : ''}</header>` +
-      `<div class="cartoes">${g.pecas.map((p, k) => cartao(a, p, i0 + k, g.t ? [p.a, p.fmt] : g.top ? [p.proj, p.a, p.fmt] : [TOPICOS[K[p.top]]?.nome, p.a, p.fmt])).join('')}</div></section>`;
+      `<div class="cartoes">${g.pecas.map((p, k) => cartao(a, p, g.top ? g.top.itens.indexOf(p) : i0 + k, g.t ? [p.a, p.fmt] : g.top ? [p.proj, p.a, p.fmt] : [TOPICOS[K[p.top]]?.nome, p.a, p.fmt])).join('')}</div></section>`;
   }
   function grupos(a, gs) { let i = 0; return gs.map((g, j) => { const h = grupo(a, g, i, j); i += g.pecas.length; return h; }).join(''); }
   // índice da página do tópico (I2): um botão por cliente, em fluxo; rola a folha até o bloco. Botão, não âncora: um «#g-3» na URL derrubaria o histórico do app

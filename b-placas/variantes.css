@@ -23,13 +23,16 @@
 .i2 .vidro-e,.i2 .peca-txt{background:var(--pele),var(--noite);box-shadow:var(--bisel);border-radius:3px}
 .i2 .pf .vidro-e{background:var(--pele),var(--noite)}
 /* cabeçalho da página: a placa que foi clicada na parede, agora larga, com a moldura riscada */
-.i2 .f-topo{position:relative;justify-self:stretch;max-width:none;padding:clamp(18px,3vw,30px) clamp(20px,3.6vw,40px) clamp(22px,3.4vw,36px);background:var(--pele),var(--cor);color:var(--tinta);box-shadow:var(--bisel)}
+.i2 .f-topo{position:relative;justify-self:stretch;max-width:none;padding:clamp(22px,3vw,30px) clamp(22px,3.6vw,40px) clamp(24px,3.4vw,36px);background:var(--pele),var(--cor);color:var(--tinta);box-shadow:var(--bisel)}
 .i2 .f-topo .olho{color:inherit;opacity:.92}
 .i2 .f-topo .olho .selo{background:var(--tinta);color:var(--cor)}
 .i2 .f-topo h2{margin-top:12px;font-size:clamp(34px,7.4vw,66px);max-width:22ch}
 .i2 .f-sub{color:inherit;opacity:.86;font-weight:600;max-width:70ch}
 /* as molduras riscadas (cabeçalho e cards) vêm do app.js (Folha.molda), em px: o viewBox tem o tamanho da placa, e --sw vale em px */
 .i2 .f-mold,.i2 .cartao .mold{position:absolute;inset:0;pointer-events:none}
+/* grid-area:auto é obrigatório: o .mold da parede (estilo.css) tem grid-area:1/1 e o card é grid; com ela, a caixa da moldura começava depois do
+   padding do card (14 px para a direita e para baixo) e o fio caía em cima do texto (Beto, 15/12/2026) */
+.i2 .cartao .mold{grid-area:auto}
 .i2 .f-mold svg,.i2 .cartao .mold svg{display:block;width:100%;height:100%;overflow:visible}
 .i2 .f-mold{color:var(--tinta);--sw:2.2;--op:.85}
 /* índice «Por cliente»: plaquinhas claras em fluxo; o clique rola a página até o bloco */
