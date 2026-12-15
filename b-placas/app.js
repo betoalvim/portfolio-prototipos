@@ -270,7 +270,9 @@ function monta() {
     return { base, c: hex(f), t: hex(pastel(rgb(t))), op };
   };
   // moldura riscada à mão: só as placas com conteúdo têm. É o que as separa do enfeite agora que a parede inteira tem cor
-  const moldura = (nome, semente, o) => Sinais.svg(nome, semente, o).replace('<svg', '<svg class="mold"');
+  // parede neon: a moldura vira um tubo de luz. O mesmo risco é desenhado duas vezes: o de baixo é o fio de sempre (o leito do tubo), o de cima (.nc) é o
+  // miolo aceso, mais fino e quase branco, com o brilho curto dele. O brilho é recortado na placa (variantes.css): não vaza nas vizinhas
+  const moldura = (nome, semente, o) => { const m = Sinais.svg(nome, semente, o).replace('<svg', '<svg class="mold"'); return NEON ? m + m.replace('class="mold"', 'class="mold nc"') : m; };
   const entra = !RM && !abriu, aro = Math.max(1.5, Math.round(u * M.nome.aro * 2) / 2);
   specs.forEach((s, i) => {
     if (faixaDe[s.r] !== faixa) { html += (faixa < 0 ? '' : '</div>') + '<div class="faixa">'; faixa = faixaDe[s.r]; }

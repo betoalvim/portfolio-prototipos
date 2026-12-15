@@ -3,11 +3,19 @@
    body.i2    (?interno=novo) as páginas internas: placas pintadas sobre o rejunte, com a estrutura das páginas da cidade
                               (etiqueta em caixa alta, título grande, índice, um bloco por cliente com número de lote, cards com moldura riscada). */
 
-/* ---------- parede neon. Só as ~25 placas com conteúdo levam filtro: o enfeite continua sem camada de efeito */
-.neon .con .mold{--op:1;filter:drop-shadow(0 0 1px currentColor) drop-shadow(0 0 4px currentColor)}
+/* ---------- parede neon (refeita em 15/12/2026). O Beto: o neon é SÓ o fio da moldura interna das placas com link, um tubo de luz desenhado
+   dentro da placa; nada de clarão em volta do container, que esfumaçava por cima das placas vizinhas (era um box-shadow na cor da placa).
+   O tubo: o fio de sempre embaixo (leito, na tinta da placa) e, por cima, o mesmo risco mais fino e quase branco (.nc, posto pelo app.js),
+   com um brilho curto. O brilho é um tom claro da própria placa (a tinta iluminada) e é recortado na placa: clip-path vem depois do filtro.
+   Só as ~25 placas com conteúdo levam filtro: o enfeite continua sem camada de efeito */
+.neon .con .mold{--op:1}
 .neon .top .mold{--sw:3.3}
-.neon .con .cara{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.26),inset 0 0 0 1px rgba(0,0,0,.22),0 0 22px -6px var(--cor)}
-.neon .pl.aberta .cara{filter:drop-shadow(0 5px 9px rgba(0,0,0,.55)) drop-shadow(0 0 10px var(--cor))}
+.neon .con .mold.nc{--sw:1.9;color:#fffdf2;clip-path:inset(0 round 3px);
+  filter:drop-shadow(0 0 1.2px #fff) drop-shadow(0 0 3.5px color-mix(in srgb,var(--cor) 28%,#fff))}
+.neon .top .mold.nc{--sw:1.5;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px color-mix(in srgb,var(--cor) 28%,#fff))}
+/* ao passar o mouse ou focar, o tubo acende mais (ainda dentro da placa) */
+.neon .pl.con:focus-visible .mold.nc{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #fff)}
+@media (hover:hover){ .neon .pl.con:hover .mold.nc{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #fff)} }
 
 /* ---------- interno novo */
 .i2{--placa:#efe7d2;--placa-t:#001123;
