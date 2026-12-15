@@ -40,7 +40,7 @@
 .i2 .indice button:active{transform:scale(.97)}
 /* bloco de um cliente (ou tópico, na página do cliente): cabeçalho aberto sobre o rejunte, um fio em cima e o número do lote no canto */
 .i2 .grupo{position:relative;padding-top:6px}
-.i2 .lt{position:absolute;right:2px;top:12px;z-index:0;font:800 56px/1 var(--titulo);letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1px rgba(255,239,196,.26);pointer-events:none;user-select:none}
+.i2 .lt{position:absolute;right:2px;top:12px;z-index:0;font:800 56px/1 var(--titulo);letter-spacing:-.02em;color:rgba(255,239,196,.13);pointer-events:none;user-select:none}   /* cheio e baixo, sem contorno (Beto, 15/12/2026) */
 .i2 .g-cabeca{position:relative;z-index:1;background:none;box-shadow:none;border-radius:0;padding:14px 88px 10px 4px;border-top:1.5px solid rgba(255,239,196,.4);gap:8px 14px}   /* a direita fica livre para o número do lote */
 .i2 .g-cabeca h3{font-size:clamp(20px,4.8vw,26px)}
 .i2 .g-ir{border-color:rgba(255,239,196,.55);border-radius:3px}
@@ -50,7 +50,10 @@
 .i2 .cartoes{gap:14px 12px;grid-template-columns:repeat(auto-fill,minmax(clamp(140px,15vw,200px),1fr))}
 .i2 .cartao{position:relative;background:var(--pele),var(--placa);color:var(--placa-t);box-shadow:var(--bisel),0 18px 30px -20px rgba(0,0,0,.85);transform:rotate(var(--r,0deg));transition:transform .25s var(--ease)}
 .i2 .cartao .mold{color:var(--placa-t);--sw:1.6;--op:.5;transition:color .2s}
-.i2 .c-img{padding:4px}
+/* o fio da moldura fica a 6 px da borda (Folha.molda); o conteúdo recua para 14 px: imagem e texto ficam dentro do fio, nunca debaixo dele (Beto, 15/12/2026) */
+.i2 .cartao.m{padding:14px 14px 15px}
+.i2 .cartao:not(.m) .c-img{padding:4px}
+.i2 .cartao.aqui .mold{color:var(--cor);--op:1;--sw:2.2}   /* a peça clicada no carrossel */
 .i2 .c-t{font-size:15px}
 .i2 .cartao:active{transform:rotate(0deg) scale(.98)}
 /* lista de clientes: plaquinhas claras com o sinal de cada um, como as placas pequenas da parede */
