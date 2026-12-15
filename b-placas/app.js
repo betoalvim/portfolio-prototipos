@@ -57,7 +57,7 @@ const M = {
     passo: [8, 7],           // graus do arco entre painéis (celular, desktop)
     entra: .9, sai: .32,     // s
     texturas: 16,            // quantas imagens ficam na placa de vídeo ao mesmo tempo
-    vidro: .86,              // opacidade da moldura do card (a placa clara virou vidro: deixa perceber a palavra por trás). A imagem da peça é sempre 1
+    vidro: .7,               // opacidade média da moldura do card, que é vidro fosco (15/12/2026; era .86, bege): vai de ×1,12 em cima à esquerda a ×0,84 embaixo à direita. A imagem da peça é sempre 1
   },
   // a palavra gigante atrás de toda página interna (Beto, 07/12/2026): o nome do tópico, do cliente, «Logomarcas», «Perfil»
   palavra: {
@@ -908,7 +908,7 @@ void main(){
   gl_Position=vec4(p.x/(uRes.x*0.5),-p.y/(uRes.y*0.5),0.0,1.0);
 }`;
   const FS = `precision mediump float;
-uniform sampler2D uT; uniform vec4 uI; uniform float uSplit,uAlfa,uAfunda,uFundo,uVidro,uSomb; uniform vec3 uPapel,uChao;
+uniform sampler2D uT; uniform vec4 uI; uniform float uSplit,uAlfa,uAfunda,uFundo,uVidro,uSomb; uniform vec3 uPapel,uChao; uniform vec2 uPx;
 varying vec2 vUv; varying float vK;
 vec4 folha(vec2 uv){
   vec2 t=(uv-uI.xy)/uI.zw;
@@ -926,12 +926,22 @@ void main(){
   vec2 o=vec2(uSplit,0.0);
   vec4 m=folha(vUv);
   vec3 c=vec3(folha(vUv+o).r,m.g,folha(vUv-o).b);
-  vec2 b=min(vUv,1.0-vUv);
-  c*=0.9+0.1*smoothstep(0.0,0.014,min(b.x,b.y));
+  vec2 e=min(vUv,1.0-vUv)*uPx;
+  float fio=1.0-smoothstep(0.7,1.9,min(e.x,e.y));
+  float quina=1.0-smoothstep(0.0,16.0,min(vUv.x*uPx.x,vUv.y*uPx.y));
+  vec2 q=(abs(vUv-(uI.xy+uI.zw*0.5))-uI.zw*0.5)*uPx;
+  float assento=(1.0-smoothstep(0.0,7.0,max(q.x,q.y)))*(1.0-m.a);
+  float v=mix(uVidro*mix(1.12,0.84,(vUv.x+vUv.y)*0.5)+0.1*quina,0.94,fio);
+  c=mix(c,vec3(1.0),(fio*0.85+quina*0.25)*(1.0-m.a));
+  c=mix(c,vec3(0.02,0.06,0.11),assento*0.22);
   c=mix(c,uChao,uAfunda+uFundo*(1.0-m.a));
-  float al=uAlfa*mix(uVidro,1.0,m.a);
+  float al=uAlfa*mix(clamp(v,0.0,1.0),1.0,m.a);
   gl_FragColor=vec4(c*al,al);
 }`;   // m.a = 1 dentro da imagem da peça: ali a opacidade é sempre 1 e, parada, nada escurece a peça. O vidro (uVidro) e o afundar dos painéis de lado (uFundo) são só da moldura
+  // A moldura é vidro fosco (Beto, 15/12/2026: sai o bege, entra um cinza claro e frio, com cara de vidro). Não há desfoque de verdade do que passa atrás: a
+  // tela do WebGL fica por cima da página e não enxerga a palavra. O vidro é feito de: transparência que cai da quina de cima à esquerda para a de baixo
+  // à direita (uVidro × 1,12 → 0,84), um fio de luz de ~1,2 px na borda (fio), a luz que pega em cima e à esquerda (quina) e uma sombra curta que assenta
+  // a imagem (assento). uPx = tamanho do painel em px, para o fio ter a mesma espessura em qualquer painel
 
   function initGL() {
     try { gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true }); } catch { gl = null; }
@@ -941,7 +951,7 @@ void main(){
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
     gl.useProgram(pr);
-    for (const n of ['uRes', 'uC', 'uS', 'uRot', 'uBojo', 'uSig', 'uA', 'uB', 'uCy', 'uSomb', 'uT', 'uI', 'uSplit', 'uAlfa', 'uAfunda', 'uFundo', 'uVidro', 'uPapel', 'uChao']) u[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['uRes', 'uC', 'uS', 'uRot', 'uBojo', 'uSig', 'uA', 'uB', 'uCy', 'uSomb', 'uT', 'uI', 'uSplit', 'uAlfa', 'uAfunda', 'uFundo', 'uVidro', 'uPapel', 'uChao', 'uPx']) u[n] = gl.getUniformLocation(pr, n);
     const NX = 16, NY = 4, vs = [], is = [];
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) vs.push(i / NX - .5, j / NY - .5);
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; is.push(a, b, c, b, d, c); }
@@ -950,7 +960,7 @@ void main(){
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(is), gl.STATIC_DRAW);
     nIdx = is.length;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
-    gl.uniform3f(u.uPapel, 239 / 255, 231 / 255, 210 / 255); gl.uniform3f(u.uChao, 0, 17 / 255, 35 / 255); gl.uniform1i(u.uT, 0);   // --placa-clara e --chao
+    gl.uniform3f(u.uPapel, 232 / 255, 237 / 255, 242 / 255); gl.uniform3f(u.uChao, 0, 17 / 255, 35 / 255); gl.uniform1i(u.uT, 0);   // --placa-clara e --chao
     // aquece: o driver só compila o shader no primeiro desenho; melhor pagar isso na carga do que na entrada da galeria
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -1049,7 +1059,7 @@ void main(){
       gl.uniform1f(u.uSomb, 1); gl.uniform2f(u.uS, sw * cr * 1.3, h * cr * 1.24);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
-      gl.uniform1f(u.uSomb, 0); gl.uniform2f(u.uS, sw * cr, h * cr);
+      gl.uniform1f(u.uSomb, 0); gl.uniform2f(u.uS, sw * cr, h * cr); gl.uniform2f(u.uPx, sw * cr, h * cr);
       gl.uniform4fv(u.uI, caixa(it.ar, h)); gl.uniform1f(u.uAfunda, st.bojo * (1 - w) * .36); gl.uniform1f(u.uFundo, (1 - w) * .12);
       gl.bindTexture(gl.TEXTURE_2D, t.t);
       gl.blendFunc(gl.ONE, gl.ZERO);   // o painel substitui o que há debaixo dele (a própria sombra): através do vidro vê-se a palavra, não a sombra

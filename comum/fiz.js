@@ -6,6 +6,10 @@ window.FIZ = {
   'Artplan/Porto de Galinhas': 'Adaptação dos anúncios de turismo para cada país e idioma. Trabalho da ONIS para a Artplan.',
   'Senado Federal/Jornal do Senado': 'Diagramação do Jornal do Senado.',
   'Senado Federal/Jovem Senador': 'Posts de Instagram, stories animados e peças do programa Jovem Senador.',
+  // os dois folders (TV Câmara e «Website and Communication»): ditado pelo Beto em 15/12/2026. Ele trocou «criação do formato» por «idealização do produto»
+  // por projeto, não por cliente: o texto não pode aparecer junto do Bosque. O folder «Website and Communication» não tem projeto (chave termina em /)
+  'Câmara dos Deputados/TV Câmara': 'Idealização do produto, design gráfico e diagramação. É um modelo novo de folder, criado exclusivamente para estas peças da Câmara.',
+  'Câmara dos Deputados/': 'Idealização do produto, design gráfico e diagramação. É um modelo novo de folder, criado exclusivamente para estas peças da Câmara.',
   'Câmara dos Deputados/Bosque dos Constituintes': 'Apresentação interativa do Bosque dos Constituintes, feita na Câmara em 2010: telas e animação da marca.',
   // NBS: a Quê Comunicação virou NBS, mesmo grupo (Beto, 08/12/2026). Eletronorte era cliente dela
   'NBS · Quê Comunicação/Eletronorte': 'Diagramação do Relatório Anual da Eletrobras e do livro de 40 anos da Eletronorte, mais banners. Trabalho da ONIS para a NBS, antes Quê Comunicação.',

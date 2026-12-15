@@ -173,7 +173,7 @@ window.Conteudo = (() => {
   // de onde a pessoa chegou a uma tela do eixo cliente: da cidade (pelo totem) volta para a cidade; de um tópico, para ele; senão, para o pai
   const volta = (veio, pai = '#c', rot = 'Clientes') => { const t = veio && TOP.find(x => x.hash !== '#c' && x.hash === veio.replace(/^(#t\/[^/]+).*/, '$1'));
     return veio === '' ? barra('#', 'Cidade') : t ? barra(t.hash, esc(t.nome)) : barra(pai, rot); };
-  const fizDe = (nome, projs) => projs.map(pr => FIZ[`${nome}/${pr}`]).filter(Boolean).join(' ') || FIZ[nome] || '';
+  const fizDe = (nome, projs) => [...new Set(projs.map(pr => FIZ[`${nome}/${pr}`]).filter(Boolean))].join(' ') || FIZ[nome] || '';   // Set: dois projetos com o mesmo texto (os folders da Câmara) não repetem
   // suf diz de onde a peça é aberta: '/t' = da tela do tópico (anterior e próxima andam pelo tópico inteiro); '' = do eixo cliente (andam só por ele)
   // de = a marca da peça no cartão: «projeto · cliente» na tela do tópico; «tópico · projeto» em «Clientes atendidos»
   function cartao(p, suf, de) {

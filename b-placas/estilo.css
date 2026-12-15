@@ -14,11 +14,11 @@
   --tijolo:#a21d03; --laranja:#ff781f; --azul:#052c56; --ciano:#27cfce; --lima:#b8fe15; --gelo:#e8f5ff;
   --rejunte:#00070f;            /* entre as placas: a noite, mais funda */
   --chao:#001123;               /* fundo da galeria e da peça */
-  --placa-clara:#efe7d2;        /* a placa em que a peça fica montada */
+  --placa-clara:#e8edf2;        /* a placa em que a peça fica montada: cinza claro e frio (15/12/2026; era o bege #efe7d2) */
   /* vidro (Beto, 07/12/2026): os cards das páginas internas deixam perceber a palavra gigante que passa por trás. Bem pouco translúcidos.
      O claro é a moldura da peça (a placa clara); o escuro é onde vai texto claro. Nunca por cima da imagem da peça.
      A galeria em arco usa o mesmo número no WebGL: M.gal.vidro, em app.js */
-  --vidro:rgba(239,231,210,.86); --vidro-e:rgba(0,9,20,.84);
+  --vidro:rgba(232,237,242,.86); --vidro-e:rgba(0,9,20,.84);
   /* fontes: troque aqui para inverter os papéis (ex.: títulos em Raleway) */
   --titulo:"Bitter",Georgia,serif;
   --texto:"Bitter",Georgia,serif;
@@ -258,7 +258,7 @@ body[data-nivel="peca"] #galeria.viva,body[data-nivel="peca"] #folha.viva{opacit
 .prova{justify-self:center;width:min(76vw,310px,calc(58vh*var(--ar,1) + 22px));padding:11px 11px 9px;background:url(img/grao.png),var(--vidro);border-radius:3px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.2),0 22px 40px -18px rgba(0,0,0,.7)}
 .prova.larga{width:min(100%,560px)}
-.prova img{display:block;width:100%;height:auto;transform-origin:0 0;background:#d9d1bb}
+.prova img{display:block;width:100%;height:auto;transform-origin:0 0;background:#ccd3da}
 .prova :focus-visible{outline-color:var(--noite)}   /* sobre a placa clara o anel de lima some */
 /* carrossel de post (.car, posto pelo app.js): a tira rola na horizontal, um slide por vez, com encaixe nativo, como no Instagram.
    O slide tem a largura do quadro e a altura sai da proporção da peça: nenhuma altura travada, nada cortado. Setas só com mouse;
@@ -327,7 +327,7 @@ body[data-nivel="peca"] #galeria.viva,body[data-nivel="peca"] #folha.viva{opacit
 .dentro:empty{display:none}
 .dentro .nota{flex-basis:100%;font:400 27px/1 var(--mao);color:var(--ciano);rotate:-2deg}
 .dentro figure{width:100%;padding:10px 10px 8px;background:url(img/grao.png),var(--vidro);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.2)}
-.dentro img{display:block;width:100%;height:auto;background:#d9d1bb}
+.dentro img{display:block;width:100%;height:auto;background:#ccd3da}
 #peca .sobe{opacity:0;transform:translateY(18px);transition:opacity .5s var(--ease),transform .6s var(--ease);transition-delay:calc(var(--n)*55ms + 140ms)}
 #peca.aberta .sobe{opacity:1;transform:none}
 #peca.troca .sobe,#peca.troca .prova img{opacity:0;transition:none}
@@ -358,7 +358,7 @@ body[data-nivel="peca"] #galeria.viva,body[data-nivel="peca"] #folha.viva{opacit
 .cartao{display:grid;grid-template-rows:auto auto 1fr;align-content:start;gap:5px;min-width:0;padding:8px 8px 11px;border-radius:3px;background:url(img/grao.png),var(--vidro);color:var(--noite);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.2),0 16px 28px -18px rgba(0,0,0,.75);transition:transform .2s var(--ease)}
 .c-img{display:flex;align-items:center;justify-content:center;aspect-ratio:1;min-width:0;margin-bottom:3px}
-.c-img img{display:block;flex:none;max-width:100%;max-height:100%;background:#d9d1bb}
+.c-img img{display:block;flex:none;max-width:100%;max-height:100%;background:#ccd3da}
 /* logomarca: fundo transparente, sem retângulo atrás (Beto, 08/12/2026). O arquivo da logo é o único que chega com alfa (gera_img.py, salva) */
 .c-img img[src*="logomarca"],.prova img[src*="logomarca"],.dentro img[src*="logomarca"]{background:none}
 .c-t{font:700 14.5px/1.2 var(--titulo);overflow-wrap:anywhere}
